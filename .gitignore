@@ -1,0 +1,35 @@
+﻿# Root
+*.log
+*.log.*
+
+# Frontend — Angular / Node
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/.cache/
+frontend/*.log
+frontend/frontend.log
+frontend/frontend-err.log
+
+# Backend — Maven / Spring Boot
+backend/target/
+backend/*.log
+backend/backend.log
+backend/backend-err.log
+
+# Keep Maven wrapper
+!backend/mvnw
+!backend/mvnw.cmd
+!backend/.mvn/
+
+# IDEs and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+*.secret
