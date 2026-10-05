@@ -32,7 +32,7 @@ import { FieldOption } from '../engine/form-schema.models';
         <mat-select
           [formControl]="$any(control)"
           [multiple]="field.type === 'multi-select'"
-          [disabled]="isDisabled"
+          [class.field-readonly]="isReadonly"
           (selectionChange)="onValueChange($event.value)"
         >
           @for (opt of resolvedOptions; track opt.value) {
@@ -45,7 +45,7 @@ import { FieldOption } from '../engine/form-schema.models';
       </mat-form-field>
     }
   `,
-  styles: [`.full-width { width: 100%; }`]
+  styles: [`.full-width { width: 100%; } :host .field-readonly { opacity: 0.7; pointer-events: none; }`]
 })
 export class SelectFieldComponent extends BaseFieldComponent implements OnInit {
   private readonly optionsResolver = inject(OptionsResolverService);
@@ -53,11 +53,18 @@ export class SelectFieldComponent extends BaseFieldComponent implements OnInit {
   resolvedOptions: FieldOption[] = [];
 
   override onInit(): void {
-    this.optionsResolver.resolveOptions(this.field).subscribe(opts => {
-      this.resolvedOptions = opts;
-    });
+    const isDependent = this.field.optionsSource?.type === 'dependent';
 
-    if (this.field.optionsSource?.type === 'dependent') {
+    // For dependent dropdowns, skip the initial resolve — options only load
+    // once a parent value is chosen. For static/api fields, load immediately.
+    if (!isDependent) {
+      this.optionsResolver.resolveOptions(this.field).subscribe(opts => {
+        this.resolvedOptions = opts;
+        this.cdr.markForCheck();
+      });
+    }
+
+    if (isDependent) {
       const parentFieldId = this.extractParentFieldId();
       if (parentFieldId) {
         this.watchParentValue(parentFieldId);
@@ -69,12 +76,33 @@ export class SelectFieldComponent extends BaseFieldComponent implements OnInit {
     const parentControl = this.formGroup.get(parentFieldId);
     if (!parentControl) return;
 
+    // ── Catch-up load ────────────────────────────────────────────────────────
+    // This component is often created AFTER the parent already emitted its
+    // first value (because visibleWhenGroups hid it until the parent was set).
+    // valueChanges only fires on FUTURE changes, so we must seed options from
+    // the parent's current value right now.
+    const currentVal = parentControl.value;
+    if (currentVal !== null && currentVal !== undefined && currentVal !== '') {
+      this.optionsResolver.resolveOptions(this.field, currentVal).subscribe(opts => {
+        this.resolvedOptions = opts;
+        this.cdr.markForCheck();
+      });
+    }
+
+    // ── Future changes ───────────────────────────────────────────────────────
     parentControl.valueChanges
       .pipe(takeUntil(this.destroy$))
       .subscribe(val => {
+        // Clear options and reset child value while parent loads
+        this.resolvedOptions = [];
+        this.control.setValue(null, { emitEvent: false });
+        this.cdr.markForCheck();
+
+        if (val === null || val === undefined || val === '') return;
+
         this.optionsResolver.resolveOptions(this.field, val).subscribe(opts => {
           this.resolvedOptions = opts;
-          this.control.setValue(null, { emitEvent: false });
+          this.cdr.markForCheck();
         });
       });
   }

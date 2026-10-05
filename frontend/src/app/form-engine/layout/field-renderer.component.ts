@@ -106,12 +106,31 @@ import { HiddenFieldComponent } from '../fields/hidden-field.component';
         @case ('hidden') {
           <app-hidden-field [field]="field" [formGroup]="formGroup" />
         }
+        @case ('divider') {
+          <div class="field-section-divider">
+            @if (field.label) {
+              <span class="divider-label">{{ field.label }}</span>
+            }
+            <hr class="divider-line" />
+          </div>
+        }
+        @case ('instruction') {
+          <div class="field-instruction">{{ field.instruction?.content }}</div>
+        }
         @default {
           <app-text-field [field]="field" [formGroup]="formGroup" />
         }
       }
     </div>
   `
+,
+  styles: [`
+    .field-section-divider { width: 100%; margin: 8px 0 4px; }
+    .divider-label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: #64748b; display: block; margin-bottom: 6px; }
+    .divider-line { border: none; border-top: 1px solid #e2e8f0; margin: 0; }
+    .field-instruction { font-size: 0.9rem; color: #475569; padding: 8px 0; }
+  `]
 })
 export class FieldRendererComponent {
   @Input({ required: true }) field!: FormField;

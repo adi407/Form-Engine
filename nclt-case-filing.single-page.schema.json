@@ -1,0 +1,146 @@
+{
+  "id": "nclt-case-filing-sp",
+  "version": "1.0",
+  "name": "NCLT Case Filing (single page)",
+  "description": "NCLT e-filing — single page with section dividers. Imports and previews in the visual builder.",
+  "layout": "single-page",
+  "fields": [
+    { "id": "secBasic", "type": "divider", "label": "Basic Details", "layout": { "column": "full", "order": 1 } },
+    { "id": "referenceNo", "type": "text", "label": "Reference No", "placeholder": "Auto-generated on save", "readonly": true, "layout": { "column": "full", "order": 2 } },
+    { "id": "ncltLocation", "type": "select", "label": "NCLT Location", "placeholder": "Select NCLT Location", "layout": { "column": 2, "order": 3 }, "validations": { "required": true }, "options": [
+      { "label": "New Delhi", "value": "new-delhi" },
+      { "label": "Mumbai", "value": "mumbai" },
+      { "label": "Kolkata", "value": "kolkata" },
+      { "label": "Chennai", "value": "chennai" },
+      { "label": "Bengaluru", "value": "bengaluru" },
+      { "label": "Ahmedabad", "value": "ahmedabad" },
+      { "label": "Allahabad", "value": "allahabad" },
+      { "label": "Chandigarh", "value": "chandigarh" },
+      { "label": "Cuttack", "value": "cuttack" },
+      { "label": "Guwahati", "value": "guwahati" },
+      { "label": "Hyderabad", "value": "hyderabad" },
+      { "label": "Indore", "value": "indore" },
+      { "label": "Jaipur", "value": "jaipur" },
+      { "label": "Kochi", "value": "kochi" },
+      { "label": "Amaravati", "value": "amaravati" },
+      { "label": "Jabalpur", "value": "jabalpur" }
+    ] },
+    { "id": "regOfficeLocation", "type": "select", "label": "Location of Registered Office of Respondent", "placeholder": "Select State / UT", "layout": { "column": 2, "order": 4 }, "validations": { "required": true }, "optionsSource": { "type": "api", "url": "http://localhost:8080/api/masters/states", "labelKey": "stateName", "valueKey": "stateCode" } },
+    { "id": "caseType", "type": "select", "label": "Case Type / Nature", "placeholder": "Select Case Type", "layout": { "column": 2, "order": 5 }, "validations": { "required": true }, "options": [
+      { "label": "Company Petition IB", "value": "company-petition-ib" },
+      { "label": "Company Petition", "value": "company-petition" },
+      { "label": "Company Application", "value": "company-application" },
+      { "label": "Transfer Petition", "value": "transfer-petition" },
+      { "label": "Interlocutory Application", "value": "interlocutory-application" },
+      { "label": "Appeal", "value": "appeal" }
+    ] },
+    { "id": "msmeQualified", "type": "select", "label": "Are You Qualified in MSME Sector", "placeholder": "Select", "layout": { "column": 2, "order": 6 }, "options": [
+      { "label": "YES", "value": "yes" },
+      { "label": "NO", "value": "no" }
+    ] },
+    { "id": "caseTitle", "type": "text", "label": "Case Title", "placeholder": "** will be auto filled later", "readonly": true, "layout": { "column": "full", "order": 7 } },
+    { "id": "subjectMatter", "type": "textarea", "label": "Subject Matter", "placeholder": "Describe the subject matter", "layout": { "column": "full", "order": 8 }, "validations": { "required": true } },
+    { "id": "amountInDefault", "type": "number", "label": "Amount Claimed to be in Default", "placeholder": "0.00", "hint": "Enter amount up to 2 digits after decimal", "layout": { "column": 2, "order": 9 }, "validations": { "required": true, "min": 0 } },
+    { "id": "feeAmount", "type": "number", "label": "Fee Amount", "readonly": true, "hint": "System-set", "layout": { "column": 2, "order": 10 } },
+    { "id": "ibcSection", "type": "select", "label": "Section of IBC Act 2016", "placeholder": "Select Section", "layout": { "column": 2, "order": 11 }, "validations": { "required": true }, "options": [
+      { "label": "IBC under Sec 7", "value": "sec-7" },
+      { "label": "IBC under Sec 9", "value": "sec-9" },
+      { "label": "IBC under Sec 10", "value": "sec-10" },
+      { "label": "IBC under Sec 95", "value": "sec-95" }
+    ] },
+    { "id": "industry", "type": "select", "label": "Industry", "placeholder": "Select Industry", "layout": { "column": 2, "order": 12 }, "validations": { "required": true }, "options": [
+      { "label": "Aviation", "value": "aviation" },
+      { "label": "Banking & Finance", "value": "banking-finance" },
+      { "label": "Construction & Infrastructure", "value": "construction" },
+      { "label": "Manufacturing", "value": "manufacturing" },
+      { "label": "IT / ITES", "value": "it-ites" },
+      { "label": "Real Estate", "value": "real-estate" },
+      { "label": "Textiles", "value": "textiles" },
+      { "label": "Power & Energy", "value": "power-energy" },
+      { "label": "Healthcare & Pharma", "value": "healthcare" },
+      { "label": "Retail & FMCG", "value": "retail-fmcg" },
+      { "label": "Telecom", "value": "telecom" },
+      { "label": "Other", "value": "other" }
+    ] },
+    { "id": "remarks", "type": "textarea", "label": "Remarks", "placeholder": "Optional remarks", "layout": { "column": "full", "order": 13 } },
+    { "id": "totalPayableFee", "type": "number", "label": "Total Payable Fee Amount", "readonly": true, "hint": "Auto-calculated", "layout": { "column": "full", "order": 14 } },
+
+    { "id": "secPetitioner", "type": "divider", "label": "Add Petitioner", "layout": { "column": "full", "order": 15 } },
+    { "id": "petMode", "type": "radio", "label": "Select Mode", "defaultValue": "company", "layout": { "column": "full", "order": 16 }, "validations": { "required": true }, "options": [
+      { "label": "Company", "value": "company" },
+      { "label": "Others", "value": "others" }
+    ] },
+    { "id": "petCompanyName", "type": "text", "label": "Company Name", "placeholder": "Company Name", "layout": { "column": 2, "order": 17 }, "validations": { "required": true } },
+    { "id": "petCin", "type": "text", "label": "CIN", "placeholder": "CIN No.", "hint": "Corporate Identification Number", "layout": { "column": 2, "order": 18 }, "validations": { "required": true } },
+    { "id": "petAuthPerson", "type": "text", "label": "Authorized Person / Director of Company", "placeholder": "Authorized Person", "layout": { "column": 2, "order": 19 }, "validations": { "required": true } },
+    { "id": "petAddress", "type": "text", "label": "Address of Company", "placeholder": "Address", "layout": { "column": 2, "order": 20 }, "validations": { "required": true } },
+    { "id": "petNationality", "type": "select", "label": "Nationality of Authorized Person", "placeholder": "Select Nationality", "defaultValue": "indian", "layout": { "column": 2, "order": 21 }, "validations": { "required": true }, "options": [
+      { "label": "Indian", "value": "indian" },
+      { "label": "Foreign National", "value": "foreign" },
+      { "label": "Others", "value": "others" }
+    ] },
+    { "id": "petStateCode", "type": "select", "label": "State", "placeholder": "Select State", "layout": { "column": 2, "order": 22 }, "validations": { "required": true }, "optionsSource": { "type": "api", "url": "http://localhost:8080/api/masters/states", "labelKey": "stateName", "valueKey": "stateCode" } },
+    { "id": "petDistrictCode", "type": "select", "label": "City / District", "placeholder": "Select City / District", "layout": { "column": 2, "order": 23 }, "validations": { "required": true }, "optionsSource": { "type": "dependent", "url": "http://localhost:8080/api/masters/states/{{petStateCode}}/districts", "labelKey": "districtName", "valueKey": "districtCode", "parentFieldId": "petStateCode" }, "visibleWhenGroups": [ [ { "field": "petStateCode", "operator": "is_not_empty", "effect": "show" } ] ] },
+    { "id": "petPincode", "type": "text", "label": "Pin-code", "placeholder": "6-digit pincode", "layout": { "column": 2, "order": 24 }, "validations": { "required": true, "minLength": 6, "maxLength": 6 }, "autoFill": { "url": "http://localhost:8080/api/masters/pincode/{{value}}", "triggerLength": 6, "debounceMs": 500, "fields": { "petStateCode": "refStateCode", "petDistrictCode": "refDistrictCode" } } },
+    { "id": "petPan", "type": "text", "label": "PAN Number of Authorized Person / Company", "placeholder": "ABCDE1234F", "hint": "Format: 5 letters, 4 digits, 1 letter", "layout": { "column": 2, "order": 25 }, "validations": { "required": true, "pattern": "^[A-Za-z]{5}[0-9]{4}[A-Za-z]$" } },
+    { "id": "petMobile", "type": "phone", "label": "Mobile Number of Authorized Person / Company", "placeholder": "10-digit mobile", "layout": { "column": 2, "order": 26 }, "validations": { "required": true, "pattern": "^[0-9]{10}$" } },
+    { "id": "petEmail", "type": "email", "label": "E-mail Id of Authorized Person / Company", "placeholder": "name@example.com", "layout": { "column": 2, "order": 27 }, "validations": { "required": true, "email": true } },
+
+    { "id": "secRespondent", "type": "divider", "label": "Add Respondent", "layout": { "column": "full", "order": 28 } },
+    { "id": "resMode", "type": "radio", "label": "Select Mode", "defaultValue": "company", "layout": { "column": "full", "order": 29 }, "validations": { "required": true }, "options": [
+      { "label": "Company", "value": "company" },
+      { "label": "Others", "value": "others" },
+      { "label": "NA", "value": "na" }
+    ] },
+    { "id": "resCompanyName", "type": "text", "label": "Company Name", "placeholder": "Company Name", "layout": { "column": 2, "order": 30 }, "validations": { "required": true } },
+    { "id": "resCin", "type": "text", "label": "CIN", "placeholder": "CIN No.", "hint": "Corporate Identification Number", "layout": { "column": 2, "order": 31 }, "validations": { "required": true } },
+    { "id": "resAuthPerson", "type": "text", "label": "Authorized Person / Director of Company", "placeholder": "Authorized Person", "layout": { "column": 2, "order": 32 }, "validations": { "required": true } },
+    { "id": "resAddress", "type": "text", "label": "Address of Company", "placeholder": "Address", "layout": { "column": 2, "order": 33 }, "validations": { "required": true } },
+    { "id": "resNationality", "type": "select", "label": "Nationality of Authorized Person", "placeholder": "Select Nationality", "defaultValue": "indian", "layout": { "column": 2, "order": 34 }, "validations": { "required": true }, "options": [
+      { "label": "Indian", "value": "indian" },
+      { "label": "Foreign National", "value": "foreign" },
+      { "label": "Others", "value": "others" }
+    ] },
+    { "id": "resStateCode", "type": "select", "label": "State", "placeholder": "Select State", "layout": { "column": 2, "order": 35 }, "validations": { "required": true }, "optionsSource": { "type": "api", "url": "http://localhost:8080/api/masters/states", "labelKey": "stateName", "valueKey": "stateCode" } },
+    { "id": "resDistrictCode", "type": "select", "label": "City / District", "placeholder": "Select City / District", "layout": { "column": 2, "order": 36 }, "validations": { "required": true }, "optionsSource": { "type": "dependent", "url": "http://localhost:8080/api/masters/states/{{resStateCode}}/districts", "labelKey": "districtName", "valueKey": "districtCode", "parentFieldId": "resStateCode" }, "visibleWhenGroups": [ [ { "field": "resStateCode", "operator": "is_not_empty", "effect": "show" } ] ] },
+    { "id": "resPincode", "type": "text", "label": "Pin-code", "placeholder": "6-digit pincode", "layout": { "column": 2, "order": 37 }, "validations": { "required": true, "minLength": 6, "maxLength": 6 }, "autoFill": { "url": "http://localhost:8080/api/masters/pincode/{{value}}", "triggerLength": 6, "debounceMs": 500, "fields": { "resStateCode": "refStateCode", "resDistrictCode": "refDistrictCode" } } },
+    { "id": "resPan", "type": "text", "label": "PAN Number of Authorized Person / Company", "placeholder": "ABCDE1234F", "hint": "Format: 5 letters, 4 digits, 1 letter", "layout": { "column": 2, "order": 38 }, "validations": { "required": true, "pattern": "^[A-Za-z]{5}[0-9]{4}[A-Za-z]$" } },
+    { "id": "resMobile", "type": "phone", "label": "Mobile Number of Authorized Person / Company", "placeholder": "10-digit mobile", "layout": { "column": 2, "order": 39 }, "validations": { "required": true, "pattern": "^[0-9]{10}$" } },
+    { "id": "resEmail", "type": "email", "label": "E-mail Id of Authorized Person / Company", "placeholder": "name@example.com", "layout": { "column": 2, "order": 40 }, "validations": { "required": true, "email": true } },
+
+    { "id": "secRepresentative", "type": "divider", "label": "Add Representative", "layout": { "column": "full", "order": 41 } },
+    { "id": "repPetitioner", "type": "text", "label": "Petitioner", "placeholder": "Petitioner this representative acts for", "hint": "In the original this is a dropdown of petitioners added earlier (runtime-populated).", "layout": { "column": "full", "order": 42 }, "validations": { "required": true } },
+    { "id": "representative", "type": "select", "label": "Representative (Advocate)", "placeholder": "Select Representative", "hint": "Placeholder list — replace with your advocate registry.", "layout": { "column": "full", "order": 43 }, "validations": { "required": true }, "options": [
+      { "label": "Test Advocate (TEST/REG/NO) - 8409", "value": "8409" },
+      { "label": "test (NA) - 8100", "value": "8100" },
+      { "label": "test1 (11111) - 27520", "value": "27520" },
+      { "label": "test1 (878787) - 27769", "value": "27769" }
+    ] },
+
+    { "id": "secDocument", "type": "divider", "label": "Upload Document", "layout": { "column": "full", "order": 44 } },
+    { "id": "docFiledBy", "type": "select", "label": "Document Filed By", "placeholder": "Document Filed By", "layout": { "column": 2, "order": 45 }, "validations": { "required": true }, "options": [
+      { "label": "Petitioner", "value": "petitioner" },
+      { "label": "Respondent", "value": "respondent" },
+      { "label": "Applicant", "value": "applicant" },
+      { "label": "Advocate", "value": "advocate" },
+      { "label": "IRP / RP", "value": "irp-rp" }
+    ] },
+    { "id": "docType", "type": "select", "label": "Document Type", "placeholder": "Document Type", "layout": { "column": 2, "order": 46 }, "validations": { "required": true }, "options": [
+      { "label": "Petition", "value": "petition" },
+      { "label": "Affidavit", "value": "affidavit" },
+      { "label": "Annexure", "value": "annexure" },
+      { "label": "Vakalatnama", "value": "vakalatnama" },
+      { "label": "Memo of Parties", "value": "memo-of-parties" },
+      { "label": "Index", "value": "index" },
+      { "label": "Proof of Service", "value": "proof-of-service" },
+      { "label": "Other", "value": "other" }
+    ] },
+    { "id": "docFile", "type": "file", "label": "Select File", "hint": "PDF recommended. (Note: file storage backend not yet implemented.)", "layout": { "column": "full", "order": 47 }, "validations": { "required": true } },
+    { "id": "docPages", "type": "number", "label": "Number of Pages", "placeholder": "No. of pages", "layout": { "column": 2, "order": 48 }, "validations": { "required": true, "min": 1 } }
+  ],
+  "submitConfig": {
+    "label": "Submit Filing",
+    "successMessage": "Case filing submitted successfully.",
+    "apiEndpoint": ""
+  }
+}

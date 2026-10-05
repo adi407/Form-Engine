@@ -155,10 +155,12 @@ export class FormRendererComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private buildFormGroup(fields: FormField[]): FormGroup {
+    // divider and instruction are display-only — they need no FormControl
+    const NO_CONTROL_TYPES = new Set(['divider', 'instruction']);
     const controls: Record<string, FormControl> = {};
-    fields.forEach(field => {
-      controls[field.id] = new FormControl(field.defaultValue ?? null);
-    });
+    fields
+      .filter(f => !NO_CONTROL_TYPES.has(f.type))
+      .forEach(f => { controls[f.id] = new FormControl(f.defaultValue ?? null); });
     return this.fb.group(controls);
   }
 

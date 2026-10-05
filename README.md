@@ -4,13 +4,16 @@ A production-grade dynamic form builder and renderer. Build forms visually with 
 
 **Stack:** Angular 17 · Spring Boot 3 · PostgreSQL 15 · JWT Auth
 
+> **Product direction:** Generic Form SaaS. NCLT case filing is the reference production form.
+> See [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) for decisions and architecture.
+
 ---
 
 ## Prerequisites
 
 | Tool | Version | Notes |
 |------|---------|-------|
-| Java | 21+ | [Adoptium](https://adoptium.net/) recommended |
+| Java | 17+ | [Adoptium](https://adoptium.net/) recommended |
 | Maven | 3.9+ | Or use the included `mvnw` wrapper |
 | Node.js | 18+ | LTS recommended |
 | npm | 9+ | Bundled with Node |
@@ -20,12 +23,18 @@ A production-grade dynamic form builder and renderer. Build forms visually with 
 
 ## 1 — Database Setup
 
-PostgreSQL must be running. Connect as a superuser and run:
+**Option A — Docker (recommended):**
+
+```bash
+docker compose up -d
+```
+
+**Option B — Manual setup.** Connect as a superuser and run:
 
 ```sql
-CREATE DATABASE form_engine;
 CREATE USER form_engine_user WITH PASSWORD 'form_engine_pass';
-GRANT ALL PRIVILEGES ON DATABASE form_engine TO form_engine_user;
+CREATE DATABASE form_engine_db OWNER form_engine_user;
+GRANT ALL PRIVILEGES ON DATABASE form_engine_db TO form_engine_user;
 ```
 
 > Schema is managed by **Flyway** — migrations run automatically on backend startup. You do not need to create tables manually.
@@ -36,17 +45,24 @@ GRANT ALL PRIVILEGES ON DATABASE form_engine TO form_engine_user;
 |----------|-------|
 | Host | `localhost` |
 | Port | `5432` |
-| Database | `form_engine` |
+| Database | `form_engine_db` |
 | Username | `form_engine_user` |
 | Password | `form_engine_pass` |
 
 To use different credentials, edit `application.yml` or set environment variables:
 
 ```bash
-DB_URL=jdbc:postgresql://localhost:5432/form_engine
+DB_URL=jdbc:postgresql://localhost:5432/form_engine_db
 DB_USERNAME=form_engine_user
 DB_PASSWORD=form_engine_pass
 ```
+
+### Optional: TribunalDB (Masters API)
+
+For demo forms with tribunal dependent dropdowns (`/api/masters/*`), a separate PostgreSQL database `tribunalDB` must exist locally. It is **not** created by docker-compose.
+
+- Data dictionary: [database/tribunalDB-data-dictionary.md](database/tribunalDB-data-dictionary.md)
+- Connection config: `backend/src/main/java/com/formengine/masters/TribunalDbConfig.java`
 
 ---
 
@@ -103,7 +119,7 @@ npm run build
 
 | Role | Email | Password |
 |------|-------|----------|
-| Admin | `admin@formengine.dev` | `Admin@1234` |
+| Admin | `admin@formengine.local` | `Admin@1234` |
 
 > Created by the Flyway seed migration (`V2__seed_admin.sql`). Change the password after first login.
 
@@ -113,6 +129,8 @@ npm run build
 
 ```
 Form Engine/
+├── docs/
+│   └── PROJECT_CONTEXT.md          # Product decisions & architecture
 ├── backend/                        # Spring Boot API
 │   ├── src/main/java/
 │   │   └── com/formengine/
@@ -186,7 +204,7 @@ All endpoints are prefixed with `/api`.
 ## 8 — Troubleshooting
 
 **Backend won't start — "relation does not exist"**
-→ Flyway migration failed. Check DB credentials and that the `form_engine` database exists.
+→ Flyway migration failed. Check DB credentials and that the `form_engine_db` database exists.
 
 **Login fails with 401 after running migrations**
 → The BCrypt hash in `V2__seed_admin.sql` must match `Admin@1234`. Regenerate if needed:

@@ -1,0 +1,319 @@
+{
+  "id": "case-filing-form",
+  "name": "Case Filing Form",
+  "description": "File a new case with Tribunal — Act → Section → Sub-Section cascade, plus Bench, Case Type, State → District dependent dropdowns",
+  "version": "1.0",
+  "layout": "single-page",
+  "fields": [
+    {
+      "id": "formDivider1",
+      "type": "divider",
+      "label": "Tribunal & Case Information",
+      "layout": { "column": "full", "order": 1 }
+    },
+
+    {
+      "id": "tribunalId",
+      "type": "select",
+      "label": "Tribunal",
+      "placeholder": "Select Tribunal",
+      "hint": "Choose the tribunal where you want to file the case",
+      "layout": { "column": 2, "order": 2 },
+      "optionsSource": {
+        "type": "api",
+        "url": "http://localhost:8080/api/masters/tribunals",
+        "labelKey": "name",
+        "valueKey": "id"
+      },
+      "validations": { "required": true }
+    },
+
+    {
+      "id": "benchId",
+      "type": "select",
+      "label": "Bench Location",
+      "placeholder": "Select Bench",
+      "hint": "Bench location for the selected tribunal",
+      "layout": { "column": 2, "order": 3 },
+      "optionsSource": {
+        "type": "dependent",
+        "url": "http://localhost:8080/api/masters/tribunals/{{tribunalId}}/benches",
+        "labelKey": "name",
+        "valueKey": "id",
+        "parentFieldId": "tribunalId"
+      },
+      "visibleWhenGroups": [
+        [{ "field": "tribunalId", "operator": "is_not_empty", "effect": "show" }]
+      ],
+      "validations": { "required": true }
+    },
+
+    {
+      "id": "caseTypeId",
+      "type": "select",
+      "label": "Case Type",
+      "placeholder": "Select Case Type",
+      "layout": { "column": 2, "order": 4 },
+      "optionsSource": {
+        "type": "dependent",
+        "url": "http://localhost:8080/api/masters/tribunals/{{tribunalId}}/case-types",
+        "labelKey": "caseTypeName",
+        "valueKey": "id",
+        "parentFieldId": "tribunalId"
+      },
+      "visibleWhenGroups": [
+        [{ "field": "tribunalId", "operator": "is_not_empty", "effect": "show" }]
+      ],
+      "validations": { "required": true }
+    },
+
+    {
+      "id": "applicationTypeId",
+      "type": "select",
+      "label": "Application Type",
+      "placeholder": "Select Application Type",
+      "layout": { "column": 2, "order": 5 },
+      "optionsSource": {
+        "type": "dependent",
+        "url": "http://localhost:8080/api/masters/tribunals/{{tribunalId}}/application-types",
+        "labelKey": "name",
+        "valueKey": "id",
+        "parentFieldId": "tribunalId"
+      },
+      "visibleWhenGroups": [
+        [{ "field": "tribunalId", "operator": "is_not_empty", "effect": "show" }]
+      ]
+    },
+
+    {
+      "id": "dividerAct",
+      "type": "divider",
+      "label": "Act → Section → Sub-Section",
+      "layout": { "column": "full", "order": 6 }
+    },
+
+    {
+      "id": "actId",
+      "type": "select",
+      "label": "Act",
+      "placeholder": "Select Act",
+      "hint": "Acts available for the selected tribunal",
+      "layout": { "column": "full", "order": 7 },
+      "optionsSource": {
+        "type": "dependent",
+        "url": "http://localhost:8080/api/masters/tribunals/{{tribunalId}}/acts",
+        "labelKey": "actName",
+        "valueKey": "actId",
+        "parentFieldId": "tribunalId"
+      },
+      "visibleWhenGroups": [
+        [{ "field": "tribunalId", "operator": "is_not_empty", "effect": "show" }]
+      ],
+      "validations": { "required": true }
+    },
+
+    {
+      "id": "sectionId",
+      "type": "select",
+      "label": "Section",
+      "placeholder": "Select Section under Act",
+      "hint": "Sections available under the selected Act",
+      "layout": { "column": 2, "order": 8 },
+      "optionsSource": {
+        "type": "dependent",
+        "url": "http://localhost:8080/api/masters/acts/{{actId}}/sections",
+        "labelKey": "sectionNumber",
+        "valueKey": "sectionId",
+        "parentFieldId": "actId"
+      },
+      "visibleWhenGroups": [
+        [{ "field": "actId", "operator": "is_not_empty", "effect": "show" }]
+      ],
+      "validations": { "required": true }
+    },
+
+    {
+      "id": "subSectionId",
+      "type": "select",
+      "label": "Sub-Section",
+      "placeholder": "Select Sub-Section",
+      "layout": { "column": 2, "order": 9 },
+      "optionsSource": {
+        "type": "dependent",
+        "url": "http://localhost:8080/api/masters/sections/{{sectionId}}/sub-sections",
+        "labelKey": "subSectionNumber",
+        "valueKey": "subSectionId",
+        "parentFieldId": "sectionId"
+      },
+      "visibleWhenGroups": [
+        [{ "field": "sectionId", "operator": "is_not_empty", "effect": "show" }]
+      ]
+    },
+
+    {
+      "id": "actZoneId",
+      "type": "select",
+      "label": "Zone / Region",
+      "placeholder": "Select Zone",
+      "hint": "Geographical zone under the selected Act",
+      "layout": { "column": 2, "order": 10 },
+      "optionsSource": {
+        "type": "dependent",
+        "url": "http://localhost:8080/api/masters/acts/{{actId}}/zones",
+        "labelKey": "zoneName",
+        "valueKey": "zoneId",
+        "parentFieldId": "actId"
+      },
+      "visibleWhenGroups": [
+        [{ "field": "actId", "operator": "is_not_empty", "effect": "show" }]
+      ]
+    },
+
+    {
+      "id": "dividerParty",
+      "type": "divider",
+      "label": "Petitioner / Applicant Details",
+      "layout": { "column": "full", "order": 11 }
+    },
+
+    {
+      "id": "petitionerName",
+      "type": "text",
+      "label": "Petitioner / Applicant Name",
+      "placeholder": "Full name of petitioner",
+      "layout": { "column": 2, "order": 12 },
+      "validations": { "required": true, "minLength": 3, "maxLength": 200 }
+    },
+
+    {
+      "id": "petitionerEmail",
+      "type": "email",
+      "label": "Email Address",
+      "placeholder": "petitioner@example.com",
+      "layout": { "column": 2, "order": 13 },
+      "validations": { "required": true, "email": true }
+    },
+
+    {
+      "id": "petitionerPhone",
+      "type": "phone",
+      "label": "Mobile Number",
+      "placeholder": "+91 9XXXXXXXXX",
+      "layout": { "column": 2, "order": 14 },
+      "validations": { "required": true }
+    },
+
+    {
+      "id": "dividerAddress",
+      "type": "divider",
+      "label": "Address Details",
+      "layout": { "column": "full", "order": 15 }
+    },
+
+    {
+      "id": "stateCode",
+      "type": "select",
+      "label": "State",
+      "placeholder": "Select State",
+      "layout": { "column": 2, "order": 16 },
+      "optionsSource": {
+        "type": "api",
+        "url": "http://localhost:8080/api/masters/states",
+        "labelKey": "stateName",
+        "valueKey": "stateCode"
+      },
+      "validations": { "required": true }
+    },
+
+    {
+      "id": "districtCode",
+      "type": "select",
+      "label": "District",
+      "placeholder": "Select District",
+      "layout": { "column": 2, "order": 17 },
+      "optionsSource": {
+        "type": "dependent",
+        "url": "http://localhost:8080/api/masters/states/{{stateCode}}/districts",
+        "labelKey": "districtName",
+        "valueKey": "districtCode",
+        "parentFieldId": "stateCode"
+      },
+      "visibleWhenGroups": [
+        [{ "field": "stateCode", "operator": "is_not_empty", "effect": "show" }]
+      ],
+      "validations": { "required": true }
+    },
+
+    {
+      "id": "pincode",
+      "type": "text",
+      "label": "Pincode",
+      "placeholder": "6-digit pincode",
+      "layout": { "column": 2, "order": 18 },
+      "validations": {
+        "required": true,
+        "pattern": "^[1-9][0-9]{5}$",
+        "minLength": 6,
+        "maxLength": 6
+      }
+    },
+
+    {
+      "id": "addressLine",
+      "type": "textarea",
+      "label": "Address",
+      "placeholder": "House/Flat No, Street, Area",
+      "layout": { "column": 2, "order": 19 },
+      "validations": { "required": true, "maxLength": 500 }
+    },
+
+    {
+      "id": "dividerDocs",
+      "type": "divider",
+      "label": "Filing Dates",
+      "layout": { "column": "full", "order": 20 }
+    },
+
+    {
+      "id": "filingDate",
+      "type": "date",
+      "label": "Filing Date",
+      "layout": { "column": 2, "order": 21 },
+      "validations": { "required": true }
+    },
+
+    {
+      "id": "incidentDate",
+      "type": "date",
+      "label": "Date of Order / Incident",
+      "hint": "Date of the order being challenged",
+      "layout": { "column": 2, "order": 22 }
+    },
+
+    {
+      "id": "remarksInstruction",
+      "type": "instruction",
+      "label": "",
+      "layout": { "column": "full", "order": 23 },
+      "instruction": {
+        "content": "<b>Note:</b> Please ensure all details match your official documents. Incorrect information may lead to rejection of your filing.",
+        "contentType": "html"
+      }
+    },
+
+    {
+      "id": "remarks",
+      "type": "textarea",
+      "label": "Additional Remarks",
+      "placeholder": "Any additional information relevant to your case",
+      "layout": { "column": "full", "order": 24 },
+      "validations": { "maxLength": 1000 }
+    }
+  ],
+
+  "submitConfig": {
+    "label": "Submit Case Filing",
+    "successMessage": "Your case has been filed successfully.",
+    "apiEndpoint": "http://localhost:8080/api/submissions"
+  }
+}

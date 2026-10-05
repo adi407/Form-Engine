@@ -33,3 +33,12 @@ Thumbs.db
 .env
 .env.*
 *.secret
+
+# ── Build artifacts, IDE metadata & tooling (not source) ──
+backend/.metadata/
+deploy/backend/
+deploy/frontend/
+*.zip
+.claude/
+.cursor/
+*.pptx

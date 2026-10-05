@@ -91,6 +91,9 @@ export class SchemaParserService {
     if (Array.isArray(field.dependsOn)) rules.push(...field.dependsOn);
     if (Array.isArray(field.hidden)) rules.push(...(field.hidden as DependsOnRule[]));
     if (Array.isArray(field.disabled)) rules.push(...(field.disabled as DependsOnRule[]));
+    if (Array.isArray(field.visibleWhenGroups)) {
+      field.visibleWhenGroups.forEach(group => rules.push(...group));
+    }
 
     return [...new Set(rules.map(r => r.field))];
   }

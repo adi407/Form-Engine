@@ -11,12 +11,17 @@ export type FieldType =
 
 export type LayoutType = 'single-page' | 'wizard' | 'tabs' | 'accordion';
 
+/** Field types that present a fixed set of choices (and therefore support static/options config). */
+export const CHOICE_FIELD_TYPES: ReadonlySet<FieldType> = new Set<FieldType>([
+  'select', 'multi-select', 'radio', 'checkbox-group'
+]);
+
 export type DependencyOperator =
   | 'equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than'
   | 'in' | 'not_in' | 'is_empty' | 'is_not_empty';
 
 export type DependencyEffect =
-  | 'show' | 'hide' | 'enable' | 'disable' | 'require' | 'set_value';
+  | 'show' | 'hide' | 'enable' | 'disable' | 'require' | 'set_value' | 'readonly';
 
 export type DependencyLogic = 'AND' | 'OR';
 
@@ -105,6 +110,27 @@ export interface SliderConfig {
   showValue?: boolean;
 }
 
+/**
+ * Auto-fill config — when this field reaches `triggerLength` characters,
+ * calls `url` (with {{value}} replaced) and maps response keys onto other fields.
+ *
+ * Example: pincode → fetch state + district → set stateCode, districtCode
+ */
+export interface AutoFillConfig {
+  /** URL to call; use {{value}} as placeholder for the field's current value */
+  url: string;
+  /** Minimum length before triggering the lookup (default 6) */
+  triggerLength?: number;
+  /** Debounce in ms (default 500) */
+  debounceMs?: number;
+  /**
+   * Map of { targetFieldId: responseJsonKey }
+   * e.g. { "stateCode": "refStateCode", "districtCode": "refDistrictCode" }
+   * Supports dot-notation for nested keys: "address.state"
+   */
+  fields: Record<string, string>;
+}
+
 export interface FormField {
   id: string;
   type: FieldType;
@@ -115,6 +141,9 @@ export interface FormField {
   disabled?: boolean | DependsOnRule[];
   readonly?: boolean;
   hidden?: boolean | DependsOnRule[];
+  /** Each inner array is an AND group; outer array is OR between groups.
+   *  Field is visible when ANY group is fully satisfied.  */
+  visibleWhenGroups?: DependsOnRule[][];
   layout?: FieldLayout;
   options?: FieldOption[];
   optionsSource?: OptionsSource;
@@ -125,6 +154,7 @@ export interface FormField {
   calculated?: CalculatedConfig;
   instruction?: InstructionConfig;
   slider?: SliderConfig;
+  autoFill?: AutoFillConfig;
 }
 
 export interface WizardStep {
@@ -171,6 +201,7 @@ export interface FieldError {
 export interface FieldState {
   visible: boolean;
   disabled: boolean;
+  readonly: boolean;
   required: boolean;
   loading: boolean;
   options: FieldOption[];

@@ -8,25 +8,22 @@ import { SchemaParserService } from './schema-parser.service';
 
 @Injectable()
 export class DependencyResolverService {
-  private readonly formState = inject(FormStateService);
+  private readonly formState   = inject(FormStateService);
   private readonly schemaParser = inject(SchemaParserService);
-  private readonly injector = inject(Injector);
+  private readonly injector    = inject(Injector);
 
   private sortedFields: FormField[] = [];
-  private allFields: FormField[] = [];
 
   initialize(fields: FormField[]): void {
-    this.allFields = this.schemaParser.flattenFields(fields);
     this.sortedFields = this.schemaParser.topologicalSort(fields);
     this.setupReactiveEvaluation();
   }
 
   private setupReactiveEvaluation(): void {
     effect(() => {
-      // Reading values signal makes this reactive to ANY value change
       const values = this.formState.values();
       this.evaluateAll(values);
-    }, { injector: this.injector });
+    }, { injector: this.injector, allowSignalWrites: true });
   }
 
   private evaluateAll(values: Record<string, unknown>): void {
@@ -36,45 +33,83 @@ export class DependencyResolverService {
   }
 
   private evaluateField(field: FormField, values: Record<string, unknown>): void {
-    const rules = field.dependsOn ?? [];
-
-    for (const rule of rules) {
-      const parentValue = values[rule.field];
-      const satisfied = this.evaluateRule(rule, parentValue);
+    // dependsOn rules — each applied individually
+    for (const rule of field.dependsOn ?? []) {
+      const satisfied = this.evaluateRule(rule, values[rule.field]);
       this.applyEffect(field.id, rule.effect, satisfied, rule.value);
     }
 
-    // Handle hidden shorthand (boolean | DependsOnRule[])
+    // hidden shorthand: DependsOnRule[] — hide when group is satisfied
     if (Array.isArray(field.hidden)) {
-      const allSatisfied = this.evaluateRuleGroup(
-        field.hidden as DependsOnRule[], values);
-      this.formState.setVisible(field.id, !allSatisfied);
+      const hide = this.evaluateRuleGroup(field.hidden as DependsOnRule[], values);
+      this.writeVisible(field.id, !hide);
     }
 
-    // Handle disabled shorthand (boolean | DependsOnRule[])
+    // disabled shorthand: DependsOnRule[] — disable when group is satisfied
     if (Array.isArray(field.disabled)) {
-      const allSatisfied = this.evaluateRuleGroup(
-        field.disabled as DependsOnRule[], values);
-      this.formState.setDisabled(field.id, allSatisfied);
+      const disable = this.evaluateRuleGroup(field.disabled as DependsOnRule[], values);
+      this.writeDisabled(field.id, disable);
+    }
+
+    // visibleWhenGroups — outer OR, inner AND.
+    // No resetField: avoids cascading effect re-runs that freeze the UI.
+    if (Array.isArray(field.visibleWhenGroups) && field.visibleWhenGroups.length > 0) {
+      const visible = field.visibleWhenGroups.some(
+        group => this.evaluateRuleGroup(group, values)
+      );
+      this.writeVisible(field.id, visible);
     }
   }
 
+  // Idempotent helpers — only write the signal when the value actually changes.
+  // Prevents a cascade of unnecessary _fieldStates / _visibilityMap mutations
+  // that would otherwise re-trigger the effect and freeze the browser on preview load.
+  private writeVisible(fieldId: string, visible: boolean): void {
+    if (this.formState.getFieldState(fieldId)?.visible !== visible) {
+      this.formState.setVisible(fieldId, visible);
+    }
+  }
+
+  private writeDisabled(fieldId: string, disabled: boolean): void {
+    if (this.formState.getFieldState(fieldId)?.disabled !== disabled) {
+      this.formState.setDisabled(fieldId, disabled);
+    }
+  }
+
+  // Evaluates an array of rules with the group's declared logic (AND default, OR optional)
   private evaluateRuleGroup(
     rules: DependsOnRule[],
     values: Record<string, unknown>
   ): boolean {
     if (rules.length === 0) return false;
-
     const logic: DependencyLogic = rules[0].logic ?? 'AND';
     const results = rules.map(r => this.evaluateRule(r, values[r.field]));
-
-    return logic === 'OR'
-      ? results.some(Boolean)
-      : results.every(Boolean);
+    return logic === 'OR' ? results.some(Boolean) : results.every(Boolean);
   }
 
   private evaluateRule(rule: DependsOnRule, parentValue: unknown): boolean {
     return this.testOperator(rule.operator, parentValue, rule.value);
+  }
+
+  /**
+   * Normalize any scalar to string for loose comparison.
+   * Null / undefined → '' so "is empty" checks remain exact.
+   */
+  private norm(v: unknown): string {
+    if (v === null || v === undefined) return '';
+    return String(v).trim();
+  }
+
+  /**
+   * Parse a condition value that may be:
+   *   - already an array  → use as-is
+   *   - a comma-separated string "1,2,3" → split to ["1","2","3"]
+   *   - anything else → wrap in array for membership tests
+   */
+  private toArray(v: unknown): string[] {
+    if (Array.isArray(v)) return v.map(x => this.norm(x));
+    if (typeof v === 'string') return v.split(',').map(s => s.trim()).filter(Boolean);
+    return [this.norm(v)];
   }
 
   private testOperator(
@@ -82,31 +117,45 @@ export class DependencyResolverService {
     actual: unknown,
     expected: unknown
   ): boolean {
+    // Normalised string representations for loose-type comparisons.
+    // This lets number values (from select fields) match string values
+    // stored by the condition builder — e.g. 1 == "1".
+    const a = this.norm(actual);
+    const e = this.norm(expected);
+
     switch (operator) {
       case 'equals':
-        return actual === expected;
+        return a === e;
+
       case 'not_equals':
-        return actual !== expected;
+        return a !== e;
+
       case 'contains':
-        if (typeof actual === 'string' && typeof expected === 'string') {
-          return actual.includes(expected);
-        }
-        if (Array.isArray(actual)) {
-          return actual.includes(expected);
-        }
-        return false;
+        // string contains substring  OR  array contains element
+        if (Array.isArray(actual)) return actual.map(x => this.norm(x)).includes(e);
+        return a.toLowerCase().includes(e.toLowerCase());
+
       case 'greater_than':
         return Number(actual) > Number(expected);
+
       case 'less_than':
         return Number(actual) < Number(expected);
+
       case 'in':
-        return Array.isArray(expected) && expected.includes(actual);
+        // expected may be "1,2,3" or an array — normalise to string array then compare
+        return this.toArray(expected).includes(a);
+
       case 'not_in':
-        return Array.isArray(expected) && !expected.includes(actual);
+        return !this.toArray(expected).includes(a);
+
       case 'is_empty':
-        return actual === null || actual === undefined || actual === '';
+        return actual === null || actual === undefined || actual === '' ||
+               (Array.isArray(actual) && actual.length === 0);
+
       case 'is_not_empty':
-        return actual !== null && actual !== undefined && actual !== '';
+        return actual !== null && actual !== undefined && actual !== '' &&
+               !(Array.isArray(actual) && actual.length === 0);
+
       default:
         return false;
     }
@@ -114,39 +163,26 @@ export class DependencyResolverService {
 
   private applyEffect(
     fieldId: string,
-    effect: DependencyEffect,
+    eff: DependencyEffect,
     satisfied: boolean,
     value?: unknown
   ): void {
-    const currentState = this.formState.getFieldState(fieldId);
-    if (!currentState) return;
+    const state = this.formState.getFieldState(fieldId);
+    if (!state) return;
 
-    switch (effect) {
-      case 'show':
-        if (currentState.visible !== satisfied) {
-          this.formState.setVisible(fieldId, satisfied);
-          if (!satisfied) this.formState.resetField(fieldId);
-        }
-        break;
-      case 'hide':
-        if (currentState.visible === satisfied) {
-          this.formState.setVisible(fieldId, !satisfied);
-          if (satisfied) this.formState.resetField(fieldId);
-        }
-        break;
-      case 'enable':
-        this.formState.setDisabled(fieldId, !satisfied);
-        break;
-      case 'disable':
-        this.formState.setDisabled(fieldId, satisfied);
-        break;
+    switch (eff) {
+      case 'show':    this.writeVisible(fieldId, satisfied);  break;
+      case 'hide':    this.writeVisible(fieldId, !satisfied); break;
+      case 'enable':  this.writeDisabled(fieldId, !satisfied); break;
+      case 'disable': this.writeDisabled(fieldId,  satisfied); break;
       case 'require':
-        this.formState.setRequired(fieldId, satisfied);
+        if (state.required !== satisfied) this.formState.setRequired(fieldId, satisfied);
+        break;
+      case 'readonly':
+        if (state.readonly !== satisfied) this.formState.setReadonly(fieldId, satisfied);
         break;
       case 'set_value':
-        if (satisfied) {
-          this.formState.setValue(fieldId, value);
-        }
+        if (satisfied) this.formState.setValue(fieldId, value);
         break;
     }
   }

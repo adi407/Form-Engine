@@ -14,6 +14,7 @@ spring:
       idle-timeout: 600000
       max-lifetime: 1800000
 
+
   jpa:
     open-in-view: false
     hibernate:
@@ -31,6 +32,7 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: false
     validate-on-migrate: true
+    # Uses the primary DataSource above (override via SPRING_DATASOURCE_* env vars)
 
   servlet:
     multipart:
@@ -51,7 +53,15 @@ server:
     include-message: always
     include-binding-errors: always
 
+# TribunalDB — optional read-only master data for /api/masters/* (disabled by default)
 app:
+  tribunal:
+    enabled: false
+    datasource:
+      url: jdbc:postgresql://localhost:5432/tribunalDB
+      username: postgres
+      password: postgres
+
   jwt:
     secret: "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970"
     expiration-ms: 86400000

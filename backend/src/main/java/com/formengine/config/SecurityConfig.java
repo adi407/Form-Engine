@@ -54,6 +54,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/forms/slug/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/options/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/validate/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/masters/**").permitAll()  // tribunal master data
                 .requestMatchers("/api/forms/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/submissions/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/submissions/**").hasRole("ADMIN")

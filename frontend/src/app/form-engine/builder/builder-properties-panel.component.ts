@@ -1,5 +1,5 @@
 import {
-  Component, Input, Output, EventEmitter, ChangeDetectionStrategy, OnChanges, inject
+  Component, Input, Output, EventEmitter, ChangeDetectionStrategy, OnChanges, inject, signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -11,11 +11,10 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatExpansionModule } from '@angular/material/expansion';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
-import { FormField, DependsOnRule } from '../engine/form-schema.models';
+import { FormField, DependsOnRule, CHOICE_FIELD_TYPES } from '../engine/form-schema.models';
 
 @Component({
   selector: 'app-builder-properties-panel',
@@ -25,7 +24,7 @@ import { FormField, DependsOnRule } from '../engine/form-schema.models';
     CommonModule, ReactiveFormsModule,
     MatFormFieldModule, MatInputModule, MatSelectModule,
     MatCheckboxModule, MatButtonModule, MatIconModule,
-    MatExpansionModule, MatDividerModule, MatTooltipModule
+    MatDividerModule, MatTooltipModule
   ],
   template: `
     @if (!field) {
@@ -43,15 +42,33 @@ import { FormField, DependsOnRule } from '../engine/form-schema.models';
           <span class="panel-title">{{ field.label }}</span>
         </div>
 
+        <!-- Tab strip -->
+        <div class="tab-bar">
+          <button type="button" class="tab-btn" [class.active]="activeTab() === 'basic'"
+                  (click)="activeTab.set('basic')">
+            <mat-icon>tune</mat-icon> Basic
+          </button>
+          @if (hasStaticOptions) {
+            <button type="button" class="tab-btn" [class.active]="activeTab() === 'options'"
+                    (click)="activeTab.set('options')">
+              <mat-icon>list</mat-icon> Options
+            </button>
+          }
+          <button type="button" class="tab-btn" [class.active]="activeTab() === 'validation'"
+                  (click)="activeTab.set('validation')">
+            <mat-icon>verified</mat-icon> Rules
+          </button>
+          <button type="button" class="tab-btn" [class.active]="activeTab() === 'conditions'"
+                  (click)="activeTab.set('conditions')">
+            <mat-icon>auto_awesome</mat-icon> Logic
+            @if (hasAnyCondition()) { <span class="tab-dot"></span> }
+          </button>
+        </div>
+
         <form [formGroup]="propsForm" class="props-form">
 
-          <!-- Basic -->
-          <mat-expansion-panel expanded class="prop-panel">
-            <mat-expansion-panel-header>
-              <mat-panel-title class="panel-section-title">
-                <mat-icon>tune</mat-icon> Basic
-              </mat-panel-title>
-            </mat-expansion-panel-header>
+          <!-- ═══ BASIC TAB ═══ -->
+          <div class="tab-page" [hidden]="activeTab() !== 'basic'">
             <div class="field-group">
               <label>Field ID</label>
               <input class="prop-input mono" formControlName="id" />
@@ -78,23 +95,22 @@ import { FormField, DependsOnRule } from '../engine/form-schema.models';
                 Read Only
               </label>
               <label class="check-label">
-                <input type="checkbox" formControlName="hidden" />
-                Initially Hidden
+                <input type="checkbox" formControlName="hidden"
+                  [attr.disabled]="field!.type === 'hidden' ? true : null" />
+                @if (field!.type === 'hidden') {
+                  Always hidden <small>(hidden field type)</small>
+                } @else {
+                  Initially Hidden
+                }
               </label>
               <label class="check-label">
                 <input type="checkbox" formControlName="disabled" />
                 Initially Disabled
               </label>
             </div>
-          </mat-expansion-panel>
 
-          <!-- Layout -->
-          <mat-expansion-panel class="prop-panel">
-            <mat-expansion-panel-header>
-              <mat-panel-title class="panel-section-title">
-                <mat-icon>grid_view</mat-icon> Layout
-              </mat-panel-title>
-            </mat-expansion-panel-header>
+            <!-- Layout subsection -->
+            <div class="subsection-label"><mat-icon>grid_view</mat-icon> Layout</div>
             <div formGroupName="layout" class="layout-section">
 
               <div class="field-group">
@@ -130,15 +146,10 @@ import { FormField, DependsOnRule } from '../engine/form-schema.models';
                 <input class="prop-input" type="number" formControlName="order" />
               </div>
             </div>
-          </mat-expansion-panel>
+          </div><!-- /basic tab -->
 
-          <!-- Validations -->
-          <mat-expansion-panel class="prop-panel">
-            <mat-expansion-panel-header>
-              <mat-panel-title class="panel-section-title">
-                <mat-icon>verified</mat-icon> Validations
-              </mat-panel-title>
-            </mat-expansion-panel-header>
+          <!-- ═══ VALIDATION TAB ═══ -->
+          <div class="tab-page" [hidden]="activeTab() !== 'validation'">
             <div formGroupName="validations" class="val-grid">
               <label class="check-label full-width">
                 <input type="checkbox" formControlName="required" />
@@ -173,16 +184,12 @@ import { FormField, DependsOnRule } from '../engine/form-schema.models';
                 URL format
               </label>
             </div>
-          </mat-expansion-panel>
+          </div><!-- /validation tab -->
 
-          <!-- Options (select / radio / checkbox-group) -->
+          <!-- ═══ OPTIONS TAB ═══ -->
           @if (hasStaticOptions) {
-            <mat-expansion-panel class="prop-panel">
-              <mat-expansion-panel-header>
-                <mat-panel-title class="panel-section-title">
-                  <mat-icon>list</mat-icon> Options
-                </mat-panel-title>
-              </mat-expansion-panel-header>
+            <div class="tab-page" [hidden]="activeTab() !== 'options'">
+              <div class="subsection-label"><mat-icon>list</mat-icon> Manual Options</div>
               <div formArrayName="options" class="options-list">
                 @for (opt of optionsArray.controls; let i = $index; track i) {
                   <div [formGroupName]="i" class="option-row">
@@ -197,22 +204,15 @@ import { FormField, DependsOnRule } from '../engine/form-schema.models';
                   <mat-icon>add</mat-icon> Add Option
                 </button>
               </div>
-            </mat-expansion-panel>
-          }
 
-          <!-- API Options Source -->
-          @if (hasApiOptions) {
-            <mat-expansion-panel class="prop-panel">
-              <mat-expansion-panel-header>
-                <mat-panel-title class="panel-section-title">
-                  <mat-icon>cloud_download</mat-icon> Data Source
-                </mat-panel-title>
-              </mat-expansion-panel-header>
+              <div class="subsection-label" style="margin-top:14px">
+                <mat-icon>cloud_download</mat-icon> Data Source
+              </div>
               <div formGroupName="optionsSource" class="api-source-form">
 
                 <div class="field-group">
                   <label>Source Type</label>
-                  <select class="prop-select" formControlName="type" (change)="onSourceTypeChange()">
+                  <select class="prop-select" formControlName="type">
                     <option value="static">Static (manual options)</option>
                     <option value="api">API endpoint</option>
                     <option value="dependent">Dependent on another field</option>
@@ -256,90 +256,203 @@ import { FormField, DependsOnRule } from '../engine/form-schema.models';
                   </div>
                 }
               </div>
-            </mat-expansion-panel>
+            </div><!-- /options tab -->
           }
 
-          <!-- Dependency Rules -->
-          <mat-expansion-panel class="prop-panel">
-            <mat-expansion-panel-header>
-              <mat-panel-title class="panel-section-title">
-                <mat-icon>device_hub</mat-icon> Conditions
-                @if (dependsOnArray.length > 0) {
-                  <span class="badge-count">{{ dependsOnArray.length }}</span>
-                }
-              </mat-panel-title>
-            </mat-expansion-panel-header>
-            <div formArrayName="dependsOn" class="deps-list">
-              @for (rule of dependsOnArray.controls; let i = $index; track i) {
-                <div [formGroupName]="i" class="dep-rule">
-                  <div class="dep-row">
-                    <div class="field-group">
-                      <label>When field</label>
-                      <select class="prop-select" formControlName="field">
-                        <option value="">— choose field —</option>
-                        @for (f of otherFields(); track f.id) {
-                          <option [value]="f.id">{{ f.label }}</option>
-                        }
-                      </select>
-                    </div>
-                    <div class="field-group">
-                      <label>Operator</label>
-                      <select class="prop-select" formControlName="operator">
-                        <option value="equals">equals</option>
-                        <option value="not_equals">not equals</option>
-                        <option value="contains">contains</option>
-                        <option value="greater_than">greater than</option>
-                        <option value="less_than">less than</option>
-                        <option value="in">in (comma-sep)</option>
-                        <option value="not_in">not in</option>
-                        <option value="is_empty">is empty</option>
-                        <option value="is_not_empty">is not empty</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div class="dep-row">
-                    <div class="field-group">
-                      <label>Value</label>
-                      <input class="prop-input" formControlName="value" placeholder="comparison value" />
-                    </div>
-                    <div class="field-group">
-                      <label>Effect</label>
-                      <select class="prop-select" formControlName="effect">
-                        <option value="show">show</option>
-                        <option value="hide">hide</option>
-                        <option value="enable">enable</option>
-                        <option value="disable">disable</option>
-                        <option value="require">require</option>
-                        <option value="set_value">set value</option>
-                      </select>
-                    </div>
-                    <div class="field-group">
-                      <label>Logic</label>
-                      <select class="prop-select" formControlName="logic">
-                        <option value="AND">AND</option>
-                        <option value="OR">OR</option>
-                      </select>
-                    </div>
-                  </div>
-                  <button class="remove-rule-btn" type="button" (click)="removeRule(i)">
-                    <mat-icon>delete</mat-icon> Remove rule
-                  </button>
-                  <mat-divider />
+          <!-- ═══ CONDITIONS (LOGIC) TAB ═══ -->
+          <div class="tab-page" [hidden]="activeTab() !== 'conditions'">
+            <div class="smart-conditions" [formGroup]="conditionsForm">
+
+              <!-- ── VISIBILITY ─────────────────────────────────── -->
+              <div class="sc-section">
+                <div class="sc-section-header">
+                  <mat-icon class="sc-icon">visibility</mat-icon>
+                  <span class="sc-title">When to <strong>show</strong> this field</span>
                 </div>
+
+                <div class="sc-mode-pills">
+                  <button type="button" class="pill"
+                    [class.active]="showModeValue === 'always'"
+                    (click)="setMode('showMode', 'always')">
+                    Always
+                  </button>
+                  <button type="button" class="pill"
+                    [class.active]="showModeValue === 'when'"
+                    (click)="setMode('showMode', 'when')">
+                    Only when…
+                  </button>
+                </div>
+
+                @if (showModeValue === 'when') {
+                  <div class="scenario-wrap" formArrayName="showGroups">
+                    @for (grp of showGroupsArr.controls; let gi = $index; track gi) {
+                      <div class="scenario-card" [formGroupName]="gi">
+                        <div class="scenario-head">
+                          <span class="scenario-badge">Scenario {{ gi + 1 }}</span>
+                          <span class="scenario-hint">All rules below must match</span>
+                          @if (showGroupsArr.length > 1) {
+                            <button type="button" class="sc-icon-btn danger"
+                              (click)="removeShowGroup(gi)" matTooltip="Remove scenario">
+                              <mat-icon>close</mat-icon>
+                            </button>
+                          }
+                        </div>
+
+                        <div class="rules-list" formArrayName="rules">
+                          @for (rule of getShowRules(gi).controls; let ri = $index; track ri) {
+                            <div class="rule-row" [formGroupName]="ri">
+                              <!-- Field picker -->
+                              <select class="rule-select" formControlName="fieldId">
+                                <option value="">Pick a field…</option>
+                                @for (f of otherFields(); track f.id) {
+                                  <option [value]="f.id">{{ f.label }}</option>
+                                }
+                              </select>
+
+                              <!-- Operator picker -->
+                              <select class="rule-select rule-op" formControlName="operator">
+                                @for (op of friendlyOps; track op.value) {
+                                  <option [value]="op.value">{{ op.label }}</option>
+                                }
+                              </select>
+
+                              <!-- Value input — hidden for is_empty / is_not_empty -->
+                              @if (!noValueOps.has(rule.get('operator')?.value)) {
+                                @if (fieldOptions(rule.get('fieldId')?.value); as opts) {
+                                  <!-- Static options field → show a proper dropdown -->
+                                  <select class="rule-select rule-val" formControlName="value">
+                                    <option value="">Any…</option>
+                                    @for (o of opts; track o.value) {
+                                      <option [value]="o.value">{{ o.label }}</option>
+                                    }
+                                  </select>
+                                } @else {
+                                  <!-- API / text field → show text input with smart hint -->
+                                  <input class="rule-input rule-val" formControlName="value"
+                                    [placeholder]="fieldValueHint(rule.get('fieldId')?.value)"
+                                    [title]="fieldValueTitle(rule.get('fieldId')?.value)" />
+                                }
+                              }
+
+                              <button type="button" class="sc-icon-btn" (click)="removeShowRule(gi, ri)"
+                                [disabled]="getShowRules(gi).length === 1" matTooltip="Remove condition">
+                                <mat-icon>remove_circle_outline</mat-icon>
+                              </button>
+                            </div>
+                          }
+                        </div>
+
+                        <button type="button" class="sc-link-btn" (click)="addShowRule(gi)">
+                          <mat-icon>add</mat-icon> AND — add another condition
+                        </button>
+                      </div>
+
+                      @if (gi < showGroupsArr.length - 1) {
+                        <div class="or-divider"><span>OR</span></div>
+                      }
+                    }
+                  </div>
+
+                  <button type="button" class="sc-outline-btn" (click)="addShowGroup()">
+                    <mat-icon>add_circle_outline</mat-icon> OR — add another scenario
+                  </button>
+                }
+              </div>
+
+              <!-- ── REQUIRED ───────────────────────────────────── -->
+              <div class="sc-section">
+                <div class="sc-section-header">
+                  <mat-icon class="sc-icon">star</mat-icon>
+                  <span class="sc-title">When <strong>required</strong></span>
+                </div>
+                <div class="sc-mode-pills">
+                  @for (m of ['never','always','when'] ; track m) {
+                    <button type="button" class="pill"
+                      [class.active]="conditionsForm.get('requiredMode')!.value === m"
+                      (click)="setMode('requiredMode', m)">
+                      {{ m | titlecase }}
+                    </button>
+                  }
+                </div>
+                @if (conditionsForm.get('requiredMode')!.value === 'when') {
+                  <div class="simple-rule-row" formGroupName="requiredRule">
+                    <ng-container *ngTemplateOutlet="simpleRuleInputs; context: { rulePath: 'requiredRule' }" />
+                  </div>
+                }
+              </div>
+
+              <!-- ── READ-ONLY ──────────────────────────────────── -->
+              <div class="sc-section">
+                <div class="sc-section-header">
+                  <mat-icon class="sc-icon">lock</mat-icon>
+                  <span class="sc-title">When <strong>read-only</strong></span>
+                </div>
+                <div class="sc-mode-pills">
+                  @for (m of ['never','always','when'] ; track m) {
+                    <button type="button" class="pill"
+                      [class.active]="conditionsForm.get('readonlyMode')!.value === m"
+                      (click)="setMode('readonlyMode', m)">
+                      {{ m | titlecase }}
+                    </button>
+                  }
+                </div>
+                @if (conditionsForm.get('readonlyMode')!.value === 'when') {
+                  <div class="simple-rule-row" formGroupName="readonlyRule">
+                    <ng-container *ngTemplateOutlet="simpleRuleInputs; context: { rulePath: 'readonlyRule' }" />
+                  </div>
+                }
+              </div>
+
+            </div><!-- /smart-conditions -->
+
+            <!-- Shared template for Required / Readonly simple rule inputs.
+                 Context: { rulePath: 'requiredRule' | 'readonlyRule' }
+                 Each renders independently so their operator checks don't bleed into each other. -->
+            <ng-template #simpleRuleInputs let-rulePath="rulePath">
+              <!-- Field picker -->
+              <select class="rule-select" formControlName="fieldId">
+                <option value="">Pick a field…</option>
+                @for (f of otherFields(); track f.id) {
+                  <option [value]="f.id">{{ f.label }}</option>
+                }
+              </select>
+
+              <!-- Operator picker -->
+              <select class="rule-select rule-op" formControlName="operator">
+                @for (op of friendlyOps; track op.value) {
+                  <option [value]="op.value">{{ op.label }}</option>
+                }
+              </select>
+
+              <!-- Value — hidden only when THIS rule's operator needs no value -->
+              @if (!noValueOps.has(conditionsForm.get(rulePath + '.operator')?.value)) {
+                @if (fieldOptions(conditionsForm.get(rulePath + '.fieldId')?.value); as opts) {
+                  <!-- Static options → dropdown -->
+                  <select class="rule-select rule-val" formControlName="value">
+                    <option value="">Any…</option>
+                    @for (o of opts; track o.value) {
+                      <option [value]="o.value">{{ o.label }}</option>
+                    }
+                  </select>
+                } @else {
+                  <!-- API / free-text field → smart placeholder -->
+                  <input class="rule-input rule-val" formControlName="value"
+                    [placeholder]="fieldValueHint(conditionsForm.get(rulePath + '.fieldId')?.value)"
+                    [title]="fieldValueTitle(conditionsForm.get(rulePath + '.fieldId')?.value)" />
+                }
               }
-              <button class="add-btn" type="button" (click)="addRule()">
-                <mat-icon>add</mat-icon> Add Condition
-              </button>
-            </div>
-          </mat-expansion-panel>
+            </ng-template>
+
+          </div><!-- /conditions tab -->
 
         </form>
 
         <div class="panel-footer">
-          <button class="apply-btn" type="button" (click)="save()">
+          <button class="apply-btn" [class.dirty]="propsForm.dirty" type="button" (click)="save()">
             <mat-icon>check</mat-icon> Apply Changes
+            @if (propsForm.dirty) { <span class="unsaved-dot"></span> }
           </button>
-          <button class="remove-btn" type="button" (click)="remove.emit(field!.id)">
+          <button class="remove-btn" type="button" (click)="remove.emit(field!.id)" matTooltip="Delete field">
             <mat-icon>delete</mat-icon>
           </button>
         </div>
@@ -413,12 +526,72 @@ import { FormField, DependsOnRule } from '../engine/form-schema.models';
       white-space: nowrap;
     }
 
+    /* ── Tab strip ──────────────────────────────────────────── */
+    .tab-bar {
+      display: flex;
+      gap: 2px;
+      padding: 6px 8px 0;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1;
+      justify-content: center;
+      padding: 8px 6px;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: #64748b;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    .tab-btn mat-icon { font-size: 15px; width: 15px; height: 15px; }
+    .tab-btn:hover { color: #334155; }
+    .tab-btn.active { color: #1d4ed8; border-bottom-color: #3b82f6; }
+    .tab-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #10b981;
+      flex-shrink: 0;
+    }
+
+    .tab-page {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    /* An explicit display overrides the UA [hidden]{display:none}, so re-assert it */
+    .tab-page[hidden] { display: none !important; }
+
+    .subsection-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #475569;
+      padding: 4px 0 2px;
+      border-bottom: 1px solid #f1f5f9;
+      margin-bottom: 4px;
+    }
+    .subsection-label mat-icon { font-size: 14px; width: 14px; height: 14px; color: #94a3b8; }
+
     .props-form {
       flex: 1;
-      min-height: 0;       /* required: lets flexbox child actually scroll */
+      min-height: 0;
       overflow-y: auto;
       padding: 8px;
-      display: flex;
+      /* display: flex; */
       flex-direction: column;
       gap: 4px;
       scrollbar-width: thin;
@@ -428,42 +601,6 @@ import { FormField, DependsOnRule } from '../engine/form-schema.models';
     .props-form::-webkit-scrollbar-track { background: transparent; }
     .props-form::-webkit-scrollbar-thumb { background: #d1d9e0; border-radius: 3px; }
     .props-form::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-    .prop-panel {
-      border: none !important;
-      border-radius: 8px !important;
-      box-shadow: none !important;
-      background: #f8fafc !important;
-      margin-bottom: 4px !important;
-    }
-
-    ::ng-deep .prop-panel .mat-expansion-panel-body {
-      padding: 8px 12px 12px !important;
-    }
-    ::ng-deep .prop-panel .mat-expansion-panel-header {
-      padding: 0 12px !important;
-      height: 42px !important;
-    }
-
-    .panel-section-title {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: #475569;
-    }
-    .panel-section-title mat-icon { font-size: 15px; width: 15px; height: 15px; }
-
-    .badge-count {
-      background: #dbeafe;
-      color: #1e40af;
-      font-size: 0.65rem;
-      font-weight: 700;
-      padding: 1px 6px;
-      border-radius: 8px;
-      margin-left: 4px;
-    }
 
     .field-group {
       display: flex;
@@ -591,7 +728,7 @@ import { FormField, DependsOnRule } from '../engine/form-schema.models';
     }
     .check-label.full-width { grid-column: 1 / -1; }
 
-    .options-list, .deps-list, .api-source-form {
+    .options-list, .api-source-form {
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -602,18 +739,6 @@ import { FormField, DependsOnRule } from '../engine/form-schema.models';
       grid-template-columns: 1fr 1fr auto;
       gap: 6px;
       align-items: center;
-    }
-
-    .dep-rule {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding-bottom: 8px;
-    }
-    .dep-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-      gap: 6px;
     }
 
     .icon-btn {
@@ -650,19 +775,181 @@ import { FormField, DependsOnRule } from '../engine/form-schema.models';
     .add-btn:hover { border-color: #3b82f6; color: #3b82f6; }
     .add-btn mat-icon { font-size: 14px; width: 14px; height: 14px; }
 
-    .remove-rule-btn {
+    /* ── Smart Conditions ───────────────────────────────────────────────── */
+    .smart-conditions { display: flex; flex-direction: column; gap: 0; }
+
+    .sc-section {
+      padding: 12px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .sc-section:last-child { border-bottom: none; }
+
+    .sc-section-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .sc-icon { font-size: 16px; width: 16px; height: 16px; color: #64748b; }
+    .sc-title { font-size: 0.8rem; font-weight: 600; color: #334155; }
+    .sc-title strong { color: #1e293b; }
+
+    .sc-mode-pills {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #64748b;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill:hover { border-color: #94a3b8; color: #334155; }
+    .pill.active { border-color: #3b82f6; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+
+    .scenario-wrap { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+
+    .scenario-card {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px;
+      background: #fafbfc;
+    }
+    .scenario-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .scenario-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: #dbeafe;
+      color: #1d4ed8;
+      padding: 2px 7px;
+      border-radius: 10px;
+    }
+    .scenario-hint { font-size: 0.7rem; color: #94a3b8; flex: 1; }
+
+    .rules-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+
+    .rule-row {
       display: flex;
       align-items: center;
       gap: 4px;
+      flex-wrap: wrap;
+    }
+    .rule-select, .rule-input {
+      flex: 1;
+      min-width: 80px;
+      padding: 5px 8px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      color: #334155;
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .rule-select:focus, .rule-input:focus { border-color: #3b82f6; }
+    .rule-op { flex: 0 0 auto; min-width: 100px; }
+    .rule-val { flex: 0 0 auto; min-width: 90px; }
+
+    .sc-icon-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: #94a3b8;
+      border-radius: 4px;
+      padding: 0;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .sc-icon-btn:hover { color: #ef4444; background: #fef2f2; }
+    .sc-icon-btn.danger { color: #ef4444; }
+    .sc-icon-btn mat-icon { font-size: 16px; width: 16px; height: 16px; }
+    .sc-icon-btn:disabled { opacity: 0.3; cursor: default; }
+
+    .sc-link-btn {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.72rem;
+      color: #3b82f6;
       background: none;
       border: none;
-      color: #ef4444;
-      font-size: 0.75rem;
       cursor: pointer;
       padding: 2px 0;
-      align-self: flex-start;
+      font-weight: 600;
     }
-    .remove-rule-btn mat-icon { font-size: 13px; width: 13px; height: 13px; }
+    .sc-link-btn:hover { color: #1d4ed8; }
+    .sc-link-btn mat-icon { font-size: 13px; width: 13px; height: 13px; }
+
+    .or-divider {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 2px 0;
+    }
+    .or-divider::before, .or-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #e2e8f0;
+    }
+    .or-divider span {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #94a3b8;
+      letter-spacing: 0.1em;
+    }
+
+    .sc-outline-btn {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 8px;
+      background: none;
+      font-size: 0.73rem;
+      color: #64748b;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.15s;
+      width: 100%;
+      justify-content: center;
+      margin-top: 2px;
+    }
+    .sc-outline-btn:hover { border-color: #3b82f6; color: #3b82f6; background: #eff6ff; }
+    .sc-outline-btn mat-icon { font-size: 14px; width: 14px; height: 14px; }
+
+    .simple-rule-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      padding: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+    /* ── End Smart Conditions ───────────────────────────────────────────── */
 
     .label-hint {
       font-weight: 400;
@@ -699,6 +986,18 @@ import { FormField, DependsOnRule } from '../engine/form-schema.models';
     }
     .apply-btn:hover { background: #1d4ed8; }
     .apply-btn mat-icon { font-size: 15px; width: 15px; height: 15px; }
+    .apply-btn.dirty { background: #059669; animation: applyPulse 1.6s ease-in-out infinite; }
+    .apply-btn.dirty:hover { background: #047857; }
+    @keyframes applyPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(5,150,105,0.4); }
+      50%      { box-shadow: 0 0 0 4px rgba(5,150,105,0); }
+    }
+    .unsaved-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #fff;
+      flex-shrink: 0;
+    }
 
     .remove-btn {
       display: flex;
@@ -727,6 +1026,14 @@ export class BuilderPropertiesPanelComponent implements OnChanges {
 
   propsForm!: FormGroup;
 
+  /** Active tab in the drawer. Reset to 'basic' only when a different field is selected. */
+  readonly activeTab = signal<'basic' | 'options' | 'validation' | 'conditions'>('basic');
+  private _lastFieldId: string | null = null;
+
+  // Lookups rebuilt in ngOnChanges so template-bound helpers don't scan allFields each CD cycle.
+  private _otherFields: FormField[] = [];
+  private _fieldById = new Map<string, FormField>();
+
   readonly colOptions = [
     { value: 'full', label: 'Full',  blocks: [true, true, true, true] },
     { value: 3,      label: '3/4',   blocks: [true, true, true, false] },
@@ -736,6 +1043,7 @@ export class BuilderPropertiesPanelComponent implements OnChanges {
 
   setColumn(value: unknown): void {
     this.propsForm.get('layout.column')?.setValue(value);
+    this.propsForm.markAsDirty();
   }
 
   colPreviewWidth(val: unknown): string {
@@ -749,38 +1057,151 @@ export class BuilderPropertiesPanelComponent implements OnChanges {
   }
 
   get hasStaticOptions(): boolean {
-    const t = this.field?.type;
-    return t === 'select' || t === 'multi-select' || t === 'radio' || t === 'checkbox-group';
-  }
-
-  get hasApiOptions(): boolean {
-    return this.hasStaticOptions;
+    return this.field ? CHOICE_FIELD_TYPES.has(this.field.type) : false;
   }
 
   get sourceType(): string {
     return this.propsForm?.get('optionsSource.type')?.value ?? 'static';
   }
 
-  get dependsOnArray(): FormArray {
-    return this.propsForm.get('dependsOn') as FormArray;
+  // ── Smart Conditions helpers ──────────────────────────────────────────────
+
+  /** Friendly operator labels shown to non-tech users */
+  readonly friendlyOps = [
+    { value: 'equals',       label: 'is' },
+    { value: 'not_equals',   label: 'is not' },
+    { value: 'contains',     label: 'contains' },
+    { value: 'in',           label: 'is one of (comma-sep)' },
+    { value: 'not_in',       label: 'is not one of' },
+    { value: 'greater_than', label: 'is greater than' },
+    { value: 'less_than',    label: 'is less than' },
+    { value: 'is_not_empty', label: 'has a value' },
+    { value: 'is_empty',     label: 'is empty' },
+  ];
+
+  /** Operators that don't need a value input */
+  readonly noValueOps = new Set(['is_empty', 'is_not_empty']);
+
+  get conditionsForm(): FormGroup {
+    return this.propsForm.get('conditions') as FormGroup;
   }
+
+  get showModeValue(): string {
+    return this.conditionsForm?.get('showMode')?.value ?? 'always';
+  }
+
+  get showGroupsArr(): FormArray {
+    return this.conditionsForm.get('showGroups') as FormArray;
+  }
+
+  getShowRules(groupIndex: number): FormArray {
+    return (this.showGroupsArr.at(groupIndex) as FormGroup).get('rules') as FormArray;
+  }
+
+  addShowGroup(): void {
+    this.showGroupsArr.push(this.fb.group({
+      rules: this.fb.array([this.buildSimpleRuleFg()])
+    }));
+    this.propsForm.markAsDirty();
+  }
+
+  removeShowGroup(i: number): void {
+    this.showGroupsArr.removeAt(i);
+    this.propsForm.markAsDirty();
+  }
+
+  addShowRule(gi: number): void {
+    this.getShowRules(gi).push(this.buildSimpleRuleFg());
+    this.propsForm.markAsDirty();
+  }
+
+  removeShowRule(gi: number, ri: number): void {
+    this.getShowRules(gi).removeAt(ri);
+    this.propsForm.markAsDirty();
+  }
+
+  hasAnyCondition(): boolean {
+    if (!this.conditionsForm) return false;
+    return this.showModeValue === 'when' ||
+      this.conditionsForm.get('requiredMode')?.value !== 'never' ||
+      this.conditionsForm.get('readonlyMode')?.value !== 'never';
+  }
+
+  /** Return options for a field if it's a choice field with STATIC options. */
+  fieldOptions(fieldId: string): { label: string; value: unknown }[] | null {
+    if (!fieldId) return null;
+    const f = this._fieldById.get(fieldId);
+    if (!f?.options?.length) return null;
+    return f.options;
+  }
+
+  /**
+   * Short placeholder text for the condition value input.
+   * For API-driven fields we explain that the user must type the option's VALUE (ID),
+   * not its display label — because that's what the form field stores at runtime.
+   */
+  fieldValueHint(fieldId: string): string {
+    if (!fieldId) return 'value';
+    const f = this._fieldById.get(fieldId);
+    if (!f) return 'value';
+    if (f.optionsSource?.type === 'api' || f.optionsSource?.type === 'dependent') {
+      return 'e.g. 1  (option ID)';
+    }
+    if (f.type === 'number') return 'number';
+    if (f.type === 'date' || f.type === 'date-time') return 'YYYY-MM-DD';
+    return 'value';
+  }
+
+  /**
+   * Tooltip shown on the input (title attr) explaining what value to enter.
+   */
+  fieldValueTitle(fieldId: string): string {
+    if (!fieldId) return '';
+    const f = this._fieldById.get(fieldId);
+    if (!f) return '';
+    if (f.optionsSource?.type === 'api' || f.optionsSource?.type === 'dependent') {
+      return `"${f.label}" loads options from an API. Enter the option's VALUE (ID), not its display label. For example, if Tribunal "Appellate" has id=1, type 1.`;
+    }
+    return `Enter the value that "${f.label}" must match`;
+  }
+
+  // ── Existing helpers ──────────────────────────────────────────────────────
 
   get optionsArray(): FormArray {
     return this.propsForm.get('options') as FormArray;
   }
 
+  /** Memoized (rebuilt in ngOnChanges) so template bindings don't scan allFields every CD cycle. */
   otherFields(): FormField[] {
-    return this.allFields.filter(f => f.id !== this.field?.id);
+    return this._otherFields;
   }
 
   ngOnChanges(): void {
-    if (this.field) {
-      this.buildForm(this.field);
+    // Rebuild the field lookups whenever inputs change (cheap; avoids per-CD scans below)
+    this._fieldById = new Map(this.allFields.map(f => [f.id, f]));
+    this._otherFields = this.allFields.filter(f => f.id !== this.field?.id);
+
+    // Only (re)build the editing form when a DIFFERENT field is selected.
+    // Rebuilding on every allFields change (reorder/duplicate/add elsewhere) would
+    // silently wipe the user's unsaved edits on the currently-open field.
+    if (this.field && this.field.id !== this._lastFieldId) {
+      this.buildForm(this.field);   // fresh form → pristine
+      this.activeTab.set('basic');
+      this._lastFieldId = this.field.id;
+    } else if (!this.field) {
+      this._lastFieldId = null;
     }
   }
 
-  onSourceTypeChange(): void {
-    // force re-render by triggering CD
+  /** True when the user has unsaved edits — read by the parent before switching fields. */
+  isDirty(): boolean {
+    return this.propsForm?.dirty ?? false;
+  }
+
+  /** Set a Smart-Conditions mode control and flag the form dirty (setValue alone doesn't). */
+  setMode(controlName: string, value: string): void {
+    this.conditionsForm.get(controlName)?.setValue(value);
+    this.propsForm.markAsDirty();
   }
 
   private buildForm(field: FormField): void {
@@ -792,7 +1213,7 @@ export class BuilderPropertiesPanelComponent implements OnChanges {
       hint:         [field.hint ?? ''],
       defaultValue: [field.defaultValue ?? ''],
       readonly:     [field.readonly ?? false],
-      hidden:       [field.hidden === true],
+      hidden:       [field.hidden === true || field.type === 'hidden'],
       disabled:     [field.disabled === true],
       layout: this.fb.group({
         column: [field.layout?.column ?? 'full'],
@@ -820,7 +1241,53 @@ export class BuilderPropertiesPanelComponent implements OnChanges {
       ),
       options: this.fb.array(
         (field.options ?? []).map(o => this.fb.group({ label: [o.label], value: [o.value] }))
-      )
+      ),
+      // ── Smart Conditions ────────────────────────────────────────────────
+      conditions: this.buildConditionsForm(field),
+    });
+  }
+
+  private buildConditionsForm(field: FormField): FormGroup {
+    // Detect show mode from visibleWhenGroups
+    const hasVwg = Array.isArray(field.visibleWhenGroups) && field.visibleWhenGroups.length > 0;
+    const showMode = hasVwg ? 'when' : 'always';
+    const showGroups = hasVwg
+      ? this.fb.array(field.visibleWhenGroups!.map(group =>
+          this.fb.group({
+            rules: this.fb.array(group.map(r => this.buildSimpleRuleFg({
+              fieldId: r.field, operator: r.operator, value: String(r.value ?? '')
+            })))
+          })
+        ))
+      : this.fb.array([this.fb.group({ rules: this.fb.array([this.buildSimpleRuleFg()]) })]);
+
+    // Detect required mode
+    const reqRule = (field.dependsOn ?? []).find(r => r.effect === 'require');
+    const requiredMode = field.validations?.required ? 'always' : (reqRule ? 'when' : 'never');
+
+    // Detect readonly mode
+    const roRule = (field.dependsOn ?? []).find(r => r.effect === 'readonly');
+    const readonlyMode = field.readonly ? 'always' : (roRule ? 'when' : 'never');
+
+    return this.fb.group({
+      showMode:     [showMode],
+      showGroups,
+      requiredMode: [requiredMode],
+      requiredRule: this.buildSimpleRuleFg(reqRule ? {
+        fieldId: reqRule.field, operator: reqRule.operator, value: String(reqRule.value ?? '')
+      } : undefined),
+      readonlyMode: [readonlyMode],
+      readonlyRule: this.buildSimpleRuleFg(roRule ? {
+        fieldId: roRule.field, operator: roRule.operator, value: String(roRule.value ?? '')
+      } : undefined),
+    });
+  }
+
+  private buildSimpleRuleFg(r?: { fieldId: string; operator: string; value: string }): FormGroup {
+    return this.fb.group({
+      fieldId:  [r?.fieldId  ?? ''],
+      operator: [r?.operator ?? 'equals'],
+      value:    [r?.value    ?? ''],
     });
   }
 
@@ -834,20 +1301,14 @@ export class BuilderPropertiesPanelComponent implements OnChanges {
     });
   }
 
-  addRule(): void {
-    this.dependsOnArray.push(this.buildRuleGroup());
-  }
-
-  removeRule(i: number): void {
-    this.dependsOnArray.removeAt(i);
-  }
-
   addOption(): void {
     this.optionsArray.push(this.fb.group({ label: [''], value: [''] }));
+    this.propsForm.markAsDirty();
   }
 
   removeOption(i: number): void {
     this.optionsArray.removeAt(i);
+    this.propsForm.markAsDirty();
   }
 
   save(): void {
@@ -868,24 +1329,75 @@ export class BuilderPropertiesPanelComponent implements OnChanges {
       };
     }
 
+    // ── Convert Smart Conditions → schema format ────────────────────────────
+    const cond = raw.conditions;
+
+    // visibleWhenGroups
+    let visibleWhenGroups: DependsOnRule[][] | undefined;
+    if (cond.showMode === 'when') {
+      const built = (cond.showGroups as any[])
+        .map((g: any) => (g.rules as any[])
+          .filter((r: any) => r.fieldId)
+          .map((r: any): DependsOnRule => ({
+            field:    r.fieldId,
+            operator: r.operator as any,
+            value:    r.value || undefined,
+            effect:   'show'  // placeholder (not used by visibleWhenGroups resolver)
+          }))
+        )
+        .filter((g: DependsOnRule[]) => g.length > 0);
+      visibleWhenGroups = built.length ? built : undefined;
+    }
+
+    // required: 'always' → validations.required; 'when' → dependsOn rule
+    const baseValidations = this.cleanValidations(raw.validations);
+    const validations = {
+      ...baseValidations,
+      required: (cond.requiredMode === 'always' ? true : (baseValidations?.['required'] ?? false)) as boolean,
+    };
+
+    // readonly: 'always' → field.readonly; 'when' → dependsOn rule
+    const fieldReadonly = cond.readonlyMode === 'always' ? true : (raw.readonly || undefined);
+
+    // dependsOn: keep existing non-visibility/non-require/non-readonly rules, append new ones
+    const keepRules = (raw.dependsOn as DependsOnRule[] ?? [])
+      .filter((r: DependsOnRule) => r.field && !['require', 'readonly'].includes(r.effect as string));
+
+    const condRules: DependsOnRule[] = [];
+    if (cond.requiredMode === 'when' && cond.requiredRule?.fieldId) {
+      condRules.push({
+        field: cond.requiredRule.fieldId, operator: cond.requiredRule.operator as any,
+        value: cond.requiredRule.value || undefined, effect: 'require'
+      });
+    }
+    if (cond.readonlyMode === 'when' && cond.readonlyRule?.fieldId) {
+      condRules.push({
+        field: cond.readonlyRule.fieldId, operator: cond.readonlyRule.operator as any,
+        value: cond.readonlyRule.value || undefined, effect: 'readonly'
+      });
+    }
+    const dependsOn = [...keepRules, ...condRules];
+
     const updated: FormField = {
       ...this.field,
-      id:           raw.id,
-      label:        raw.label,
-      placeholder:  raw.placeholder || undefined,
-      hint:         raw.hint || undefined,
-      defaultValue: raw.defaultValue || undefined,
-      readonly:     raw.readonly || undefined,
-      hidden:       raw.hidden || undefined,
-      disabled:     raw.disabled || undefined,
-      layout:       raw.layout,
-      validations:  this.cleanValidations(raw.validations),
-      dependsOn:    raw.dependsOn?.filter((r: DependsOnRule) => r.field),
-      options:      raw.options?.length ? raw.options : undefined,
+      id:              raw.id,
+      label:           raw.label,
+      placeholder:     raw.placeholder  || undefined,
+      hint:            raw.hint         || undefined,
+      defaultValue:    raw.defaultValue || undefined,
+      readonly:        fieldReadonly,
+      hidden:          raw.hidden        || undefined,
+      disabled:        raw.disabled      || undefined,
+      layout:          raw.layout,
+      validations:     validations,
+      dependsOn:       dependsOn.length  ? dependsOn : undefined,
+      visibleWhenGroups,
+      options:         raw.options?.length ? raw.options : undefined,
       optionsSource,
     };
 
     this.fieldUpdated.emit(updated);
+    this.propsForm.markAsPristine();  // edits applied → clear unsaved state
   }
 
   private cleanValidations(v: Record<string, unknown>): Record<string, unknown> | undefined {

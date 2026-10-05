@@ -46,7 +46,7 @@ import { ToastService } from '../../shared/toast.service';
             <mat-form-field appearance="outline">
               <mat-label>Email</mat-label>
               <input matInput type="email" formControlName="email"
-                     placeholder="admin@formengine.local" autocomplete="email">
+                     placeholder="Enter your email" autocomplete="email">
               <mat-icon matSuffix>email</mat-icon>
               @if (form.get('email')?.invalid && form.get('email')?.touched) {
                 <mat-error>Valid email is required</mat-error>
@@ -80,10 +80,6 @@ import { ToastService } from '../../shared/toast.service';
             </button>
           </form>
         </mat-card-content>
-
-        <mat-card-footer>
-          <p class="hint">Default admin: admin&#64;formengine.local / Admin&#64;1234</p>
-        </mat-card-footer>
       </mat-card>
     </div>
   `,
@@ -93,19 +89,28 @@ import { ToastService } from '../../shared/toast.service';
       justify-content: center;
       align-items: center;
       min-height: 100vh;
-      background: linear-gradient(135deg, #1976d2 0%, #42a5f5 100%);
+      background: var(--ios-bg);
+      padding: 20px;
     }
 
     .login-card {
       width: 100%;
-      max-width: 420px;
-      padding: 16px;
+      max-width: 400px;
+      padding: 24px !important;
+      border-radius: var(--ios-radius) !important;
+      border: 0.5px solid var(--ios-separator) !important;
+      box-shadow: var(--ios-shadow) !important;
     }
 
     .logo {
-      font-size: 1.5rem;
+      font-size: 1.4rem;
       font-weight: 700;
-      color: #1976d2;
+      color: var(--ios-label);
+      letter-spacing: -0.3px;
+    }
+
+    mat-card-subtitle {
+      color: var(--ios-tertiary) !important;
     }
 
     .login-form {
@@ -123,23 +128,17 @@ import { ToastService } from '../../shared/toast.service';
       align-items: center;
       justify-content: center;
       gap: 8px;
+      border-radius: var(--ios-radius-pill) !important;
+      background: var(--ios-blue) !important;
     }
 
     .error-banner {
       padding: 10px 14px;
-      background: #ffebee;
-      border: 1px solid #f44336;
-      border-radius: 4px;
-      color: #c62828;
+      background: rgba(255, 59, 48, 0.1);
+      border: 1px solid rgba(255, 59, 48, 0.3);
+      border-radius: var(--ios-radius-sm);
+      color: var(--ios-red);
       font-size: 0.875rem;
-    }
-
-    .hint {
-      text-align: center;
-      color: #757575;
-      font-size: 0.75rem;
-      padding: 8px 16px 16px;
-      margin: 0;
     }
   `]
 })

@@ -15,7 +15,6 @@ import { BaseFieldComponent } from './base-field.component';
         <label class="field-label">{{ field.label }}{{ isRequired ? ' *' : '' }}</label>
         <mat-radio-group
           [formControl]="$any(control)"
-          [disabled]="isDisabled"
           (change)="onValueChange($event.value)"
           class="radio-group"
         >

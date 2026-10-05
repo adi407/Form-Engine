@@ -51,6 +51,13 @@ export class OptionsResolverService {
 
     const url = this.interpolateUrl(source.url ?? '', parentValue);
 
+    // Guard: if URL still contains unresolved {{placeholders}}, the parent
+    // hasn't been selected yet — return empty rather than hitting the server
+    // with a literal "{{actId}}" path segment.
+    if (url.includes('{{')) {
+      return of([]);
+    }
+
     this.formState.setLoading(field.id, true);
 
     const request$ = this.http.get<unknown[]>(url).pipe(

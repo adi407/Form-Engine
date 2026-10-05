@@ -1,5 +1,7 @@
 # Dynamic Form Engine — Setup Guide
 
+> See also [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) for product direction and architecture decisions.
+
 ## Prerequisites
 
 | Tool          | Version  | Install                              |
@@ -26,6 +28,12 @@ docker compose up -d
 - pgAdmin UI at `http://localhost:5050`
   - Email: `admin@formengine.local`
   - Password: `admin123`
+
+### Optional: TribunalDB (Masters API)
+
+Demo forms and `/api/masters/*` require a separate local database `tribunalDB`.
+See [database/tribunalDB-data-dictionary.md](database/tribunalDB-data-dictionary.md).
+Not included in docker-compose.
 
 ---
 
@@ -71,7 +79,9 @@ browser (4200)  →  Angular SPA
                       ↓  /api/*  (proxy → 8080)
                    Spring Boot REST API
                       ↓
-                   PostgreSQL (5432)
+              form_engine_db (5432)
+                      ↓  (optional, read-only)
+                 tribunalDB (5432)
 ```
 
 ---

@@ -28,7 +28,7 @@ $env:PGPASSWORD = "form_engine_pass"
 That is all. The dump includes:
 - All tables (users, forms, form_submissions, field_options_cache, flyway_schema_history)
 - All functions and triggers
-- Admin seed user (email: admin@formengine.dev / password: Admin@1234)
+- Admin seed user (email: `admin@formengine.local` / password: `Admin@1234`)
 - Any forms or submissions saved during development
 
 ## Alternative: Let Flyway auto-migrate

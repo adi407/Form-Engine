@@ -15,7 +15,6 @@ import { BaseFieldComponent } from './base-field.component';
         @if (field.type === 'checkbox') {
           <mat-checkbox
             [formControl]="$any(control)"
-            [disabled]="isDisabled"
             (change)="onValueChange($event.checked)"
           >
             {{ field.label }}{{ isRequired ? ' *' : '' }}

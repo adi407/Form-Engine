@@ -25,7 +25,7 @@ import { BaseFieldComponent } from './base-field.component';
           [matDatepicker]="picker"
           [formControl]="$any(control)"
           [placeholder]="field.placeholder ?? 'MM/DD/YYYY'"
-          [readonly]="field.readonly ?? false"
+          [readonly]="isReadonly"
           (dateChange)="onValueChange($event.value)"
         />
         <mat-datepicker-toggle matIconSuffix [for]="picker" />

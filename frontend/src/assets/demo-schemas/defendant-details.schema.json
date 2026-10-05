@@ -1,0 +1,499 @@
+{
+  "name": "Defendant Details",
+  "description": "Add respondent / defendant party details for case filing",
+  "layout": "single-page",
+  "submitConfig": {
+    "label": "SUBMIT",
+    "successMessage": "Party details submitted successfully.",
+    "method": "POST",
+    "resetAfterSubmit": false
+  },
+  "fields": [
+    { "id": "referenceNumber", "type": "hidden", "label": "Reference Number", "defaultValue": "" },
+    { "id": "partyFlag",       "type": "hidden", "label": "Party Flag",        "defaultValue": "R" },
+    { "id": "loginId",         "type": "hidden", "label": "Login ID",          "defaultValue": "2" },
+    { "id": "roleId",          "type": "hidden", "label": "Role ID",           "defaultValue": "2" },
+
+    {
+      "id": "partyType",
+      "type": "select",
+      "label": "Party Type",
+      "placeholder": "Select",
+      "options": [
+        { "label": "Petitioner",  "value": "P" },
+        { "label": "Respondent",  "value": "R" },
+        { "label": "Other",       "value": "O" }
+      ],
+      "validations": { "required": true },
+      "layout": { "column": 2, "order": 1 }
+    },
+
+    {
+      "id": "partyName",
+      "type": "select",
+      "label": "Party Name",
+      "placeholder": "Select",
+      "options": [
+        { "label": "Rajesh Kumar",       "value": "1" },
+        { "label": "Priya Sharma",       "value": "2" },
+        { "label": "Amit Patel",         "value": "3" },
+        { "label": "Sunita Devi",        "value": "4" },
+        { "label": "State of Maharashtra","value": "5" },
+        { "label": "Union of India",     "value": "6" },
+        { "label": "M/s ABC Corp Ltd",   "value": "7" }
+      ],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "in", "value": ["P","R"] }]
+      ],
+      "validations": { "required": true },
+      "layout": { "column": 2, "order": 2 }
+    },
+
+    {
+      "id": "userCategory",
+      "type": "radio",
+      "label": "Category",
+      "defaultValue": "1",
+      "options": [
+        { "label": "Individual",    "value": "1" },
+        { "label": "Organization",  "value": "2" }
+      ],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O" }]
+      ],
+      "layout": { "column": "full", "order": 3 }
+    },
+
+    {
+      "id": "nationalityId",
+      "type": "select",
+      "label": "Nationality",
+      "placeholder": "Select",
+      "options": [
+        { "label": "Indian",      "value": "1" },
+        { "label": "American",    "value": "2" },
+        { "label": "British",     "value": "3" },
+        { "label": "Canadian",    "value": "4" },
+        { "label": "Australian",  "value": "5" },
+        { "label": "Emirati",     "value": "6" },
+        { "label": "Singaporean", "value": "7" }
+      ],
+      "layout": { "column": 2, "order": 4 }
+    },
+
+    {
+      "id": "_divider_individual",
+      "type": "divider",
+      "label": "Individual Details",
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals",     "value": "O"    }, { "field": "userCategory", "operator": "not_equals", "value": "2" }],
+        [{ "field": "partyType", "operator": "in",         "value": ["P","R"] }, { "field": "partyName", "operator": "is_not_empty" }]
+      ],
+      "layout": { "column": "full", "order": 5 }
+    },
+
+    {
+      "id": "firstName",
+      "type": "text",
+      "label": "First Name",
+      "placeholder": "Enter first name",
+      "validations": { "required": true },
+      "dependsOn": [{ "field": "partyType", "operator": "in", "value": ["P","R"], "effect": "readonly" }],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O"      }, { "field": "userCategory", "operator": "not_equals", "value": "2" }],
+        [{ "field": "partyType", "operator": "in",     "value": ["P","R"] }, { "field": "partyName",   "operator": "is_not_empty" }]
+      ],
+      "layout": { "column": 2, "order": 6 }
+    },
+
+    {
+      "id": "lastName",
+      "type": "text",
+      "label": "Last Name",
+      "placeholder": "Enter last name",
+      "dependsOn": [{ "field": "partyType", "operator": "in", "value": ["P","R"], "effect": "readonly" }],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O"      }, { "field": "userCategory", "operator": "not_equals", "value": "2" }],
+        [{ "field": "partyType", "operator": "in",     "value": ["P","R"] }, { "field": "partyName",   "operator": "is_not_empty" }]
+      ],
+      "layout": { "column": 2, "order": 7 }
+    },
+
+    {
+      "id": "fatherName",
+      "type": "text",
+      "label": "Father's Name",
+      "placeholder": "Enter father's name",
+      "dependsOn": [{ "field": "partyType", "operator": "in", "value": ["P","R"], "effect": "readonly" }],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O"      }, { "field": "userCategory", "operator": "not_equals", "value": "2" }],
+        [{ "field": "partyType", "operator": "in",     "value": ["P","R"] }, { "field": "partyName",   "operator": "is_not_empty" }]
+      ],
+      "layout": { "column": 2, "order": 8 }
+    },
+
+    {
+      "id": "dateOfBirth",
+      "type": "date",
+      "label": "Date of Birth",
+      "dependsOn": [{ "field": "partyType", "operator": "in", "value": ["P","R"], "effect": "readonly" }],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O"      }, { "field": "userCategory", "operator": "not_equals", "value": "2" }],
+        [{ "field": "partyType", "operator": "in",     "value": ["P","R"] }, { "field": "partyName",   "operator": "is_not_empty" }]
+      ],
+      "layout": { "column": 2, "order": 9 }
+    },
+
+    {
+      "id": "mobileNumber",
+      "type": "phone",
+      "label": "Mobile No.",
+      "placeholder": "Enter 10-digit mobile number",
+      "dependsOn": [{ "field": "partyType", "operator": "in", "value": ["P","R"], "effect": "readonly" }],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O"      }, { "field": "userCategory", "operator": "not_equals", "value": "2" }],
+        [{ "field": "partyType", "operator": "in",     "value": ["P","R"] }, { "field": "partyName",   "operator": "is_not_empty" }]
+      ],
+      "validations": { "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{10}$" },
+      "layout": { "column": 2, "order": 10 }
+    },
+
+    {
+      "id": "emailId",
+      "type": "email",
+      "label": "Email",
+      "placeholder": "Enter email address",
+      "dependsOn": [{ "field": "partyType", "operator": "in", "value": ["P","R"], "effect": "readonly" }],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O"      }, { "field": "userCategory", "operator": "not_equals", "value": "2" }],
+        [{ "field": "partyType", "operator": "in",     "value": ["P","R"] }, { "field": "partyName",   "operator": "is_not_empty" }]
+      ],
+      "validations": { "email": true },
+      "layout": { "column": 2, "order": 11 }
+    },
+
+    {
+      "id": "cAddress",
+      "type": "text",
+      "label": "Current Address",
+      "placeholder": "Enter current address",
+      "dependsOn": [{ "field": "partyType", "operator": "in", "value": ["P","R"], "effect": "readonly" }],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O"      }, { "field": "userCategory", "operator": "not_equals", "value": "2" }],
+        [{ "field": "partyType", "operator": "in",     "value": ["P","R"] }, { "field": "partyName",   "operator": "is_not_empty" }]
+      ],
+      "validations": { "required": true },
+      "layout": { "column": 2, "order": 12 }
+    },
+
+    {
+      "id": "pAddress",
+      "type": "text",
+      "label": "Permanent Address",
+      "placeholder": "Enter permanent address",
+      "dependsOn": [{ "field": "partyType", "operator": "in", "value": ["P","R"], "effect": "readonly" }],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O"      }, { "field": "userCategory", "operator": "not_equals", "value": "2" }],
+        [{ "field": "partyType", "operator": "in",     "value": ["P","R"] }, { "field": "partyName",   "operator": "is_not_empty" }]
+      ],
+      "layout": { "column": 2, "order": 13 }
+    },
+
+    {
+      "id": "idProof",
+      "type": "text",
+      "label": "Government ID Proof",
+      "placeholder": "ID Proof",
+      "readonly": true,
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O"      }, { "field": "userCategory", "operator": "not_equals", "value": "2" }],
+        [{ "field": "partyType", "operator": "in",     "value": ["P","R"] }, { "field": "partyName",   "operator": "is_not_empty" }]
+      ],
+      "layout": { "column": 2, "order": 14 }
+    },
+
+    {
+      "id": "isIndian",
+      "type": "checkbox",
+      "label": "Tick to confirm address is within India (untick if address is outside India)",
+      "defaultValue": true,
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O"      }, { "field": "userCategory", "operator": "not_equals", "value": "2" }],
+        [{ "field": "partyType", "operator": "in",     "value": ["P","R"] }, { "field": "partyName",   "operator": "is_not_empty" }]
+      ],
+      "layout": { "column": "full", "order": 15 }
+    },
+
+    {
+      "id": "pinCode",
+      "type": "text",
+      "label": "Pin Code",
+      "placeholder": "Enter 6-digit pin code",
+      "dependsOn": [{ "field": "partyType", "operator": "in", "value": ["P","R"], "effect": "readonly" }],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O"      }, { "field": "userCategory", "operator": "not_equals", "value": "2" }, { "field": "isIndian", "operator": "equals", "value": true }],
+        [{ "field": "partyType", "operator": "in",     "value": ["P","R"] }, { "field": "partyName",   "operator": "is_not_empty" },              { "field": "isIndian", "operator": "equals", "value": true }]
+      ],
+      "validations": { "required": true, "pattern": "^[0-9]{6}$", "minLength": 6, "maxLength": 6 },
+      "layout": { "column": 2, "order": 16 }
+    },
+
+    {
+      "id": "stateId",
+      "type": "select",
+      "label": "State / UT",
+      "placeholder": "Select state",
+      "options": [
+        { "label": "Andhra Pradesh",        "value": "AP" },
+        { "label": "Delhi",                 "value": "DL" },
+        { "label": "Gujarat",               "value": "GJ" },
+        { "label": "Karnataka",             "value": "KA" },
+        { "label": "Kerala",                "value": "KL" },
+        { "label": "Madhya Pradesh",        "value": "MP" },
+        { "label": "Maharashtra",           "value": "MH" },
+        { "label": "Punjab",                "value": "PB" },
+        { "label": "Rajasthan",             "value": "RJ" },
+        { "label": "Tamil Nadu",            "value": "TN" },
+        { "label": "Telangana",             "value": "TS" },
+        { "label": "Uttar Pradesh",         "value": "UP" },
+        { "label": "West Bengal",           "value": "WB" }
+      ],
+      "dependsOn": [{ "field": "partyType", "operator": "in", "value": ["P","R"], "effect": "readonly" }],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O"      }, { "field": "userCategory", "operator": "not_equals", "value": "2" }, { "field": "isIndian", "operator": "equals", "value": true }],
+        [{ "field": "partyType", "operator": "in",     "value": ["P","R"] }, { "field": "partyName",   "operator": "is_not_empty" },              { "field": "isIndian", "operator": "equals", "value": true }]
+      ],
+      "validations": { "required": true },
+      "layout": { "column": 2, "order": 17 }
+    },
+
+    {
+      "id": "jurisdictionDist",
+      "type": "select",
+      "label": "District / City",
+      "placeholder": "Select district",
+      "options": [
+        { "label": "Mumbai",       "value": "MUM" },
+        { "label": "Pune",         "value": "PUN" },
+        { "label": "Delhi",        "value": "DEL" },
+        { "label": "Bengaluru",    "value": "BLR" },
+        { "label": "Chennai",      "value": "CHN" },
+        { "label": "Hyderabad",    "value": "HYD" },
+        { "label": "Ahmedabad",    "value": "AMD" },
+        { "label": "Kolkata",      "value": "KOL" },
+        { "label": "Jaipur",       "value": "JAI" },
+        { "label": "Lucknow",      "value": "LKO" },
+        { "label": "Kochi",        "value": "COK" },
+        { "label": "Chandigarh",   "value": "CHD" }
+      ],
+      "dependsOn": [{ "field": "partyType", "operator": "in", "value": ["P","R"], "effect": "readonly" }],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O"      }, { "field": "userCategory", "operator": "not_equals", "value": "2" }, { "field": "isIndian", "operator": "equals", "value": true }],
+        [{ "field": "partyType", "operator": "in",     "value": ["P","R"] }, { "field": "partyName",   "operator": "is_not_empty" },              { "field": "isIndian", "operator": "equals", "value": true }]
+      ],
+      "validations": { "required": true },
+      "layout": { "column": 2, "order": 18 }
+    },
+
+    {
+      "id": "countryId",
+      "type": "select",
+      "label": "Country",
+      "placeholder": "Select country",
+      "options": [
+        { "label": "United States",    "value": "US" },
+        { "label": "United Kingdom",   "value": "GB" },
+        { "label": "Canada",           "value": "CA" },
+        { "label": "Australia",        "value": "AU" },
+        { "label": "UAE",              "value": "AE" },
+        { "label": "Singapore",        "value": "SG" },
+        { "label": "Germany",          "value": "DE" },
+        { "label": "France",           "value": "FR" },
+        { "label": "Japan",            "value": "JP" }
+      ],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O"      }, { "field": "userCategory", "operator": "not_equals", "value": "2" }, { "field": "isIndian", "operator": "equals", "value": false }],
+        [{ "field": "partyType", "operator": "in",     "value": ["P","R"] }, { "field": "partyName",   "operator": "is_not_empty" },              { "field": "isIndian", "operator": "equals", "value": false }]
+      ],
+      "validations": { "required": true },
+      "layout": { "column": 2, "order": 19 }
+    },
+
+    {
+      "id": "_divider_org",
+      "type": "divider",
+      "label": "Organisation Details",
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O" }, { "field": "userCategory", "operator": "equals", "value": "2" }]
+      ],
+      "layout": { "column": "full", "order": 20 }
+    },
+
+    {
+      "id": "companyName",
+      "type": "text",
+      "label": "Organisation Name",
+      "placeholder": "Enter organisation name",
+      "validations": { "required": true },
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O" }, { "field": "userCategory", "operator": "equals", "value": "2" }]
+      ],
+      "layout": { "column": 2, "order": 21 }
+    },
+
+    {
+      "id": "orgAddress",
+      "type": "text",
+      "label": "Organisation Address",
+      "placeholder": "Enter organisation address",
+      "validations": { "required": true },
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O" }, { "field": "userCategory", "operator": "equals", "value": "2" }]
+      ],
+      "layout": { "column": 2, "order": 22 }
+    },
+
+    {
+      "id": "orgMobile",
+      "type": "phone",
+      "label": "Organisation Contact No.",
+      "placeholder": "Enter contact number",
+      "validations": { "required": true, "minLength": 10, "maxLength": 10 },
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O" }, { "field": "userCategory", "operator": "equals", "value": "2" }]
+      ],
+      "layout": { "column": 2, "order": 23 }
+    },
+
+    {
+      "id": "orgEmail",
+      "type": "email",
+      "label": "Organisation Email",
+      "placeholder": "Enter organisation email",
+      "validations": { "required": true, "email": true },
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O" }, { "field": "userCategory", "operator": "equals", "value": "2" }]
+      ],
+      "layout": { "column": 2, "order": 24 }
+    },
+
+    {
+      "id": "isIndianOrg",
+      "type": "checkbox",
+      "label": "Tick to confirm address is within India (untick if address is outside India)",
+      "defaultValue": true,
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O" }, { "field": "userCategory", "operator": "equals", "value": "2" }]
+      ],
+      "layout": { "column": "full", "order": 25 }
+    },
+
+    {
+      "id": "orgPinCode",
+      "type": "text",
+      "label": "Organisation Pin Code",
+      "placeholder": "Enter 6-digit pin code",
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O" }, { "field": "userCategory", "operator": "equals", "value": "2" }, { "field": "isIndianOrg", "operator": "equals", "value": true }]
+      ],
+      "validations": { "required": true, "pattern": "^[0-9]{6}$", "minLength": 6, "maxLength": 6 },
+      "layout": { "column": 2, "order": 26 }
+    },
+
+    {
+      "id": "orgStateId",
+      "type": "select",
+      "label": "Organisation State",
+      "placeholder": "Select state",
+      "options": [
+        { "label": "Andhra Pradesh",  "value": "AP" },
+        { "label": "Delhi",           "value": "DL" },
+        { "label": "Gujarat",         "value": "GJ" },
+        { "label": "Karnataka",       "value": "KA" },
+        { "label": "Kerala",          "value": "KL" },
+        { "label": "Madhya Pradesh",  "value": "MP" },
+        { "label": "Maharashtra",     "value": "MH" },
+        { "label": "Punjab",          "value": "PB" },
+        { "label": "Rajasthan",       "value": "RJ" },
+        { "label": "Tamil Nadu",      "value": "TN" },
+        { "label": "Telangana",       "value": "TS" },
+        { "label": "Uttar Pradesh",   "value": "UP" },
+        { "label": "West Bengal",     "value": "WB" }
+      ],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O" }, { "field": "userCategory", "operator": "equals", "value": "2" }, { "field": "isIndianOrg", "operator": "equals", "value": true }]
+      ],
+      "validations": { "required": true },
+      "layout": { "column": 2, "order": 27 }
+    },
+
+    {
+      "id": "orgDistrictId",
+      "type": "select",
+      "label": "Organisation District",
+      "placeholder": "Select district",
+      "options": [
+        { "label": "Mumbai",     "value": "MUM" },
+        { "label": "Pune",       "value": "PUN" },
+        { "label": "Delhi",      "value": "DEL" },
+        { "label": "Bengaluru",  "value": "BLR" },
+        { "label": "Chennai",    "value": "CHN" },
+        { "label": "Hyderabad",  "value": "HYD" },
+        { "label": "Ahmedabad",  "value": "AMD" },
+        { "label": "Kolkata",    "value": "KOL" },
+        { "label": "Jaipur",     "value": "JAI" },
+        { "label": "Lucknow",    "value": "LKO" }
+      ],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O" }, { "field": "userCategory", "operator": "equals", "value": "2" }, { "field": "isIndianOrg", "operator": "equals", "value": true }]
+      ],
+      "validations": { "required": true },
+      "layout": { "column": 2, "order": 28 }
+    },
+
+    {
+      "id": "orgCountryId",
+      "type": "select",
+      "label": "Country",
+      "placeholder": "Select country",
+      "options": [
+        { "label": "United States",  "value": "US" },
+        { "label": "United Kingdom", "value": "GB" },
+        { "label": "Canada",         "value": "CA" },
+        { "label": "Australia",      "value": "AU" },
+        { "label": "UAE",            "value": "AE" },
+        { "label": "Singapore",      "value": "SG" },
+        { "label": "Germany",        "value": "DE" },
+        { "label": "France",         "value": "FR" }
+      ],
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O" }, { "field": "userCategory", "operator": "equals", "value": "2" }, { "field": "isIndianOrg", "operator": "equals", "value": false }]
+      ],
+      "validations": { "required": true },
+      "layout": { "column": 2, "order": 29 }
+    },
+
+    {
+      "id": "cin",
+      "type": "text",
+      "label": "PAN / TAN / CIN",
+      "placeholder": "Enter CIN / TAN No.",
+      "validations": { "required": true },
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O" }, { "field": "userCategory", "operator": "equals", "value": "2" }]
+      ],
+      "layout": { "column": 2, "order": 30 }
+    },
+
+    {
+      "id": "licenseNo",
+      "type": "text",
+      "label": "GST / CIN / Licence No.",
+      "placeholder": "Enter licence number",
+      "visibleWhenGroups": [
+        [{ "field": "partyType", "operator": "equals", "value": "O" }, { "field": "userCategory", "operator": "equals", "value": "2" }]
+      ],
+      "layout": { "column": 2, "order": 31 }
+    }
+  ]
+}
